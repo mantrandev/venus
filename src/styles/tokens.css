@@ -1,0 +1,105 @@
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+
+  --text-xs: 11px;
+  --text-s: 12px;
+  --text-m: 13px;
+  --text-l: 15px;
+  --text-xl: 17px;
+  --text-2xl: 21px;
+  --text-title: 26px;
+  --editor-font: 12.5px;
+
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 24px;
+  --space-9: 32px;
+  --space-10: 40px;
+
+  --control-xs: 24px;
+  --control-s: 28px;
+  --control-m: 32px;
+  --row-h: 30px;
+  --palette-row-h: 36px;
+  --bar-h: 52px;
+  --foot-h: 44px;
+
+  --icon-s: 14px;
+  --icon-m: 16px;
+  --icon-l: 18px;
+
+  --radius-xs: 4px;
+  --radius-s: 6px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  --radius-full: 99px;
+
+  --dur-fast: .12s;
+  --dur: .16s;
+  --dur-slow: .2s;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  --sidebar-w: 240px;
+  --list-w: 320px;
+  --traffic-inset: 78px;
+
+  --status-active: #5b9dff;
+  --status-hold: #e5b454;
+  --status-done: #5fc38a;
+  --status-dropped: #8b879a;
+  --danger: #e5534b;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-sidebar: #15141b;
+  --bg-list: #1a1921;
+  --bg-editor: #1f1e27;
+  --bg-raised: #272631;
+  --bg-hover: #24232d;
+  --bg-selected: #2e2c3a;
+  --border: #2b2a36;
+  --text: #e8e5ef;
+  --text-2: #b1adbf;
+  --text-3: #7d798d;
+  --accent: #f2a65a;
+  --accent-soft: rgba(242, 166, 90, .14);
+  --accent-text: #1b1206;
+  --code-bg: #18171f;
+  --syn-key: #c9a0ff;
+  --syn-str: #9fd6a0;
+  --syn-fn: #7fb4ff;
+  --syn-com: #6f6b80;
+  --md-mark: #6f6b80;
+  --md-head: #f2a65a;
+  --shadow: 0 24px 64px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-sidebar: #f1efe9;
+  --bg-list: #f8f6f1;
+  --bg-editor: #fffefb;
+  --bg-raised: #ffffff;
+  --bg-hover: #ebe8e0;
+  --bg-selected: #e4e0d6;
+  --border: #e2ded4;
+  --text: #25232c;
+  --text-2: #55515f;
+  --text-3: #8d8896;
+  --accent: #cf6f17;
+  --accent-soft: rgba(207, 111, 23, .12);
+  --accent-text: #ffffff;
+  --code-bg: #f4f2ec;
+  --syn-key: #8a3fd1;
+  --syn-str: #2f7d46;
+  --syn-fn: #1f62c9;
+  --syn-com: #9a95a3;
+  --md-mark: #a9a4b1;
+  --md-head: #b85e0d;
+  --shadow: 0 24px 64px rgba(40, 30, 10, .18), 0 0 0 1px rgba(0, 0, 0, .08);
+}

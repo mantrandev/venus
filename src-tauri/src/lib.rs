@@ -1,0 +1,118 @@
+use std::sync::Mutex;
+
+use tauri::{Manager, State};
+use venus_core::{Counts, Db, Note, NoteFilter, NotePatch, NoteSummary, Notebook, TagCount};
+
+type DbState<'a> = State<'a, Mutex<Db>>;
+
+fn with<T>(db: DbState, f: impl FnOnce(&mut Db) -> venus_core::Result<T>) -> Result<T, String> {
+    let mut db = db.lock().map_err(|e| e.to_string())?;
+    f(&mut db).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn list_notebooks(db: DbState<'_>) -> Result<Vec<Notebook>, String> {
+    with(db, |d| d.list_notebooks())
+}
+
+#[tauri::command]
+async fn create_notebook(db: DbState<'_>, name: String, parent_id: Option<String>) -> Result<Notebook, String> {
+    with(db, |d| d.create_notebook(&name, parent_id.as_deref()))
+}
+
+#[tauri::command]
+async fn rename_notebook(db: DbState<'_>, id: String, name: String) -> Result<Notebook, String> {
+    with(db, |d| d.rename_notebook(&id, &name))
+}
+
+#[tauri::command]
+async fn delete_notebook(db: DbState<'_>, id: String) -> Result<(), String> {
+    with(db, |d| d.delete_notebook(&id))
+}
+
+#[tauri::command]
+async fn list_notes(db: DbState<'_>, filter: NoteFilter) -> Result<Vec<NoteSummary>, String> {
+    with(db, |d| d.list_notes(&filter))
+}
+
+#[tauri::command]
+async fn get_note(db: DbState<'_>, id: String) -> Result<Note, String> {
+    with(db, |d| d.get_note(&id))
+}
+
+#[tauri::command]
+async fn create_note(db: DbState<'_>, notebook_id: Option<String>) -> Result<Note, String> {
+    with(db, |d| d.create_note(notebook_id.as_deref()))
+}
+
+#[tauri::command]
+async fn update_note(db: DbState<'_>, id: String, patch: NotePatch) -> Result<Note, String> {
+    with(db, |d| d.update_note(&id, patch))
+}
+
+#[tauri::command]
+async fn trash_note(db: DbState<'_>, id: String) -> Result<(), String> {
+    with(db, |d| d.trash_note(&id))
+}
+
+#[tauri::command]
+async fn restore_note(db: DbState<'_>, id: String) -> Result<(), String> {
+    with(db, |d| d.restore_note(&id))
+}
+
+#[tauri::command]
+async fn delete_note_forever(db: DbState<'_>, id: String) -> Result<(), String> {
+    with(db, |d| d.delete_note_forever(&id))
+}
+
+#[tauri::command]
+async fn list_tags(db: DbState<'_>) -> Result<Vec<TagCount>, String> {
+    with(db, |d| d.list_tags())
+}
+
+#[tauri::command]
+async fn get_counts(db: DbState<'_>) -> Result<Counts, String> {
+    with(db, |d| d.get_counts())
+}
+
+#[tauri::command]
+async fn get_setting(db: DbState<'_>, key: String) -> Result<Option<String>, String> {
+    with(db, |d| d.get_setting(&key))
+}
+
+#[tauri::command]
+async fn set_setting(db: DbState<'_>, key: String, value: String) -> Result<(), String> {
+    with(db, |d| d.set_setting(&key, &value))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&dir)?;
+            let db = Db::open(dir.join("venus.db"))?;
+            app.manage(Mutex::new(db));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            list_notebooks,
+            create_notebook,
+            rename_notebook,
+            delete_notebook,
+            list_notes,
+            get_note,
+            create_note,
+            update_note,
+            trash_note,
+            restore_note,
+            delete_note_forever,
+            list_tags,
+            get_counts,
+            get_setting,
+            set_setting
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

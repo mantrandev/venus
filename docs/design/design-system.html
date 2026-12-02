@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Venus design system</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../src/styles/app.css">
+<style>
+html, body { height: auto; }
+body { overflow: auto; user-select: text; -webkit-user-select: text; background: var(--bg-editor); }
+.ds { max-width: 960px; margin: 0 auto; padding: var(--space-10) var(--space-9) 96px; }
+.ds h1 { font-size: var(--text-title); letter-spacing: -.01em; }
+.ds .lede { color: var(--text-2); margin-top: var(--space-4); max-width: 620px; }
+.ds h2 { font-size: var(--text-xl); margin: 48px 0 var(--space-2); }
+.ds h2 + p { color: var(--text-3); margin-bottom: var(--space-6); max-width: 620px; }
+.ds h3 { font-size: var(--text-xs); font-weight: 600; color: var(--text-3); margin: var(--space-7) 0 var(--space-4); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-5); }
+.sw { border: 1px solid var(--border); border-radius: var(--radius-m); overflow: hidden; background: var(--bg-raised); }
+.sw i { display: block; height: 52px; border-bottom: 1px solid var(--border); }
+.sw b { display: block; padding: var(--space-4) var(--space-5) 0; font-size: var(--text-s); font-weight: 600; }
+.sw span { display: block; padding: 0 var(--space-5) var(--space-4); font-size: var(--text-xs); color: var(--text-3); }
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl td, .tbl th { text-align: left; padding: var(--space-4) var(--space-5) var(--space-4) 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.tbl th { font-size: var(--text-xs); color: var(--text-3); font-weight: 600; }
+.tbl code, .ds p code { font-family: var(--font-mono); font-size: var(--text-s); color: var(--text-2); }
+.tbl .use { color: var(--text-3); font-size: var(--text-s); }
+.bar { height: 10px; border-radius: 2px; background: var(--accent); }
+.box-demo { background: var(--accent-soft); border: 1px solid var(--accent); }
+.stage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); padding: var(--space-7); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--bg-list); }
+.stage.col { flex-direction: column; align-items: stretch; gap: var(--space-1); max-width: 300px; }
+.stage .item { max-width: 320px; }
+.theme { position: fixed; top: var(--space-6); right: var(--space-6); }
+.rule { display: grid; grid-template-columns: 180px 1fr; gap: var(--space-2) var(--space-6); }
+.rule dt { font-weight: 600; }
+.rule dd { color: var(--text-2); }
+</style>
+</head>
+<body>
+<button class="iconbtn theme" id="theme" aria-label="Switch theme" title="Switch theme">
+  <svg class="ico" viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 016.5 3 5.5 5.5 0 1013 9.5z"/></svg>
+</button>
+<main class="ds">
+  <h1>Venus design system</h1>
+  <p class="lede">This page loads the app's own <code>tokens.css</code> and <code>app.css</code>, so what you see is what ships. Every size, colour and duration in the app comes from a token on this page.</p>
+
+  <h2>Principles</h2>
+  <p>Drawn from Apple's Human Interface Guidelines for macOS.</p>
+  <dl class="rule">
+    <dt>Content first</dt><dd>The note is the brightest surface. Chrome steps back: three background levels, no borders heavier than 1 px.</dd>
+    <dt>One accent</dt><dd>Amber marks selection, focus and the primary state. Status colours are the only other hues.</dd>
+    <dt>Shape and colour</dt><dd>Status is never colour alone. Each state has its own glyph.</dd>
+    <dt>Icons over words</dt><dd>Toolbar actions are icons with a tooltip that names the action and its key.</dd>
+    <dt>Keyboard first</dt><dd>Every action has a key and a visible focus ring.</dd>
+    <dt>Quiet motion</dt><dd>Nothing moves for longer than 200 ms.</dd>
+  </dl>
+
+  <h2>Colour</h2>
+  <p>Roles, not hues. Each role has a dark and a light value. Use the theme button at the top right to compare.</p>
+  <h3>Surfaces</h3>
+  <div class="grid">
+    <div class="sw"><i style="background:var(--bg-sidebar)"></i><b>bg-sidebar</b><span>Sidebar, furthest back</span></div>
+    <div class="sw"><i style="background:var(--bg-list)"></i><b>bg-list</b><span>Note list</span></div>
+    <div class="sw"><i style="background:var(--bg-editor)"></i><b>bg-editor</b><span>Editor, the content surface</span></div>
+    <div class="sw"><i style="background:var(--bg-raised)"></i><b>bg-raised</b><span>Menus, palette, active segment</span></div>
+    <div class="sw"><i style="background:var(--bg-hover)"></i><b>bg-hover</b><span>Hover, fields, chips</span></div>
+    <div class="sw"><i style="background:var(--bg-selected)"></i><b>bg-selected</b><span>Selected row</span></div>
+    <div class="sw"><i style="background:var(--border)"></i><b>border</b><span>1 px separators</span></div>
+    <div class="sw"><i style="background:var(--code-bg)"></i><b>code-bg</b><span>Code blocks</span></div>
+  </div>
+  <h3>Text and accent</h3>
+  <div class="grid">
+    <div class="sw"><i style="background:var(--text)"></i><b>text</b><span>Titles, selected labels</span></div>
+    <div class="sw"><i style="background:var(--text-2)"></i><b>text-2</b><span>Body, row labels</span></div>
+    <div class="sw"><i style="background:var(--text-3)"></i><b>text-3</b><span>Meta, placeholders, idle icons</span></div>
+    <div class="sw"><i style="background:var(--accent)"></i><b>accent</b><span>Selection, focus, pin</span></div>
+    <div class="sw"><i style="background:var(--accent-soft)"></i><b>accent-soft</b><span>Active tag filter</span></div>
+    <div class="sw"><i style="background:var(--danger)"></i><b>danger</b><span>Destructive hover</span></div>
+  </div>
+  <h3>Status</h3>
+  <div class="grid">
+    <div class="sw"><i style="background:var(--status-active)"></i><b>status-active</b><span>Active</span></div>
+    <div class="sw"><i style="background:var(--status-hold)"></i><b>status-hold</b><span>On Hold</span></div>
+    <div class="sw"><i style="background:var(--status-done)"></i><b>status-done</b><span>Completed</span></div>
+    <div class="sw"><i style="background:var(--status-dropped)"></i><b>status-dropped</b><span>Dropped</span></div>
+  </div>
+
+  <h2>Type</h2>
+  <p>System UI font for chrome, mono for the editor. Seven sizes. Weights are 400, 600 and 700 only.</p>
+  <table class="tbl">
+    <tr><th>Token</th><th>Sample</th><th>Use</th></tr>
+    <tr><td><code>text-xs</code> 11</td><td style="font-size:var(--text-xs)">Section header, meta</td><td class="use">Sidebar headers, dates, counts, status bar</td></tr>
+    <tr><td><code>text-s</code> 12</td><td style="font-size:var(--text-s)">Snippet and chip text</td><td class="use">List snippets, tags, pills</td></tr>
+    <tr><td><code>text-m</code> 13</td><td style="font-size:var(--text-m)">Body and row label</td><td class="use">Default UI text, list titles at weight 600</td></tr>
+    <tr><td><code>text-l</code> 15</td><td style="font-size:var(--text-l)">Palette input</td><td class="use">Large inputs</td></tr>
+    <tr><td><code>text-xl</code> 17</td><td style="font-size:var(--text-xl);font-weight:600">Preview heading</td><td class="use">Headings in the preview</td></tr>
+    <tr><td><code>text-2xl</code> 21</td><td style="font-size:var(--text-2xl);font-weight:700">Preview title</td><td class="use">Top heading in the preview</td></tr>
+    <tr><td><code>text-title</code> 26</td><td style="font-size:var(--text-title);font-weight:700;letter-spacing:-.01em">Note title</td><td class="use">The note title field</td></tr>
+    <tr><td><code>editor-font</code> 12.5</td><td style="font-family:var(--font-mono);font-size:var(--editor-font)">## Markdown source</td><td class="use">Editor body, user adjustable from 10 to 24</td></tr>
+  </table>
+
+  <h2>Spacing</h2>
+  <p>Ten steps. Padding, gaps and margins use these and nothing between them.</p>
+  <table class="tbl">
+    <tr><th>Token</th><th>Size</th><th>Use</th></tr>
+    <tr><td><code>space-1</code> 2</td><td><div class="bar" style="width:var(--space-1)"></div></td><td class="use">Segment gap, hairline offsets</td></tr>
+    <tr><td><code>space-2</code> 4</td><td><div class="bar" style="width:var(--space-2)"></div></td><td class="use">Title to snippet</td></tr>
+    <tr><td><code>space-3</code> 6</td><td><div class="bar" style="width:var(--space-3)"></div></td><td class="use">Chip gaps, icon to label in pills</td></tr>
+    <tr><td><code>space-4</code> 8</td><td><div class="bar" style="width:var(--space-4)"></div></td><td class="use">Icon to label, row inner padding</td></tr>
+    <tr><td><code>space-5</code> 12</td><td><div class="bar" style="width:var(--space-5)"></div></td><td class="use">List item padding, toolbar padding</td></tr>
+    <tr><td><code>space-6</code> 16</td><td><div class="bar" style="width:var(--space-6)"></div></td><td class="use">Group gaps</td></tr>
+    <tr><td><code>space-7</code> 20</td><td><div class="bar" style="width:var(--space-7)"></div></td><td class="use">Section header top gap, editor bar inset</td></tr>
+    <tr><td><code>space-8</code> 24</td><td><div class="bar" style="width:var(--space-8)"></div></td><td class="use">Editor top padding</td></tr>
+    <tr><td><code>space-9</code> 32</td><td><div class="bar" style="width:var(--space-9)"></div></td><td class="use">Page sections</td></tr>
+    <tr><td><code>space-10</code> 40</td><td><div class="bar" style="width:var(--space-10)"></div></td><td class="use">Editor side margins</td></tr>
+  </table>
+
+  <h2>Sizes</h2>
+  <p>Controls come in three heights. Bars and rows have fixed heights so the three panes line up.</p>
+  <table class="tbl">
+    <tr><th>Token</th><th>Size</th><th>Use</th></tr>
+    <tr><td><code>control-xs</code> 24</td><td><div class="box-demo" style="width:var(--control-xs);height:var(--control-xs);border-radius:var(--radius-xs)"></div></td><td class="use">Inline actions inside a row</td></tr>
+    <tr><td><code>control-s</code> 28</td><td><div class="box-demo" style="width:var(--control-s);height:var(--control-s);border-radius:var(--radius-s)"></div></td><td class="use">Segments, pills, text buttons</td></tr>
+    <tr><td><code>control-m</code> 32</td><td><div class="box-demo" style="width:var(--control-m);height:var(--control-m);border-radius:var(--radius-s)"></div></td><td class="use">Toolbar icon buttons, search field</td></tr>
+    <tr><td><code>row-h</code> 30</td><td><div class="box-demo" style="width:120px;height:var(--row-h);border-radius:var(--radius-s)"></div></td><td class="use">Sidebar and menu rows</td></tr>
+    <tr><td><code>palette-row-h</code> 36</td><td><div class="box-demo" style="width:120px;height:var(--palette-row-h);border-radius:var(--radius-s)"></div></td><td class="use">Palette rows</td></tr>
+    <tr><td><code>foot-h</code> 44</td><td><div class="box-demo" style="width:120px;height:var(--foot-h)"></div></td><td class="use">Sidebar footer</td></tr>
+    <tr><td><code>bar-h</code> 52</td><td><div class="box-demo" style="width:120px;height:var(--bar-h)"></div></td><td class="use">Top bar of every pane, palette input</td></tr>
+    <tr><td><code>icon-s</code> 14, <code>icon-m</code> 16, <code>icon-l</code> 18</td><td><svg class="ico" style="width:var(--icon-s);height:var(--icon-s)" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg> <svg class="ico" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg> <svg class="ico" style="width:var(--icon-l);height:var(--icon-l)" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg></td><td class="use">Inline actions, row icons, toolbar icons</td></tr>
+    <tr><td><code>radius-xs</code> 4, <code>s</code> 6, <code>m</code> 8, <code>l</code> 12, <code>full</code></td><td><div style="display:flex;gap:8px"><div class="box-demo" style="width:28px;height:28px;border-radius:var(--radius-xs)"></div><div class="box-demo" style="width:28px;height:28px;border-radius:var(--radius-s)"></div><div class="box-demo" style="width:28px;height:28px;border-radius:var(--radius-m)"></div><div class="box-demo" style="width:28px;height:28px;border-radius:var(--radius-l)"></div><div class="box-demo" style="width:28px;height:28px;border-radius:var(--radius-full)"></div></div></td><td class="use">Badges, rows and buttons, fields and cards, palette, chips</td></tr>
+    <tr><td><code>dur-fast</code> 120 ms, <code>dur</code> 160 ms, <code>dur-slow</code> 200 ms</td><td></td><td class="use">Hover, overlays appearing, theme change. All use <code>ease</code></td></tr>
+  </table>
+
+  <h2>Components</h2>
+  <p>Rendered with the app's own classes.</p>
+  <h3>Toolbar buttons, view switch, status pill</h3>
+  <div class="stage">
+    <button class="iconbtn" title="Toggle sidebar"><svg class="ico" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10"/></svg></button>
+    <button class="iconbtn" title="New note"><svg class="ico" viewBox="0 0 16 16"><path d="M7.5 3H4a1.5 1.5 0 00-1.5 1.5V12A1.5 1.5 0 004 13.5h7.5A1.5 1.5 0 0013 12V8.5"/><path d="M11.8 2.4l1.8 1.8L8.5 9.3l-2.2.4.4-2.2z"/></svg></button>
+    <button class="iconbtn pinned" title="Pinned"><svg class="ico" viewBox="0 0 16 16"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg></button>
+    <div class="seg" style="margin-left:0">
+      <button title="Edit"><svg class="ico" viewBox="0 0 16 16"><path d="M10.5 3l2.5 2.5L6 12.5H3.5V10z"/></svg></button>
+      <button class="on" title="Split"><svg class="ico" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></svg></button>
+      <button title="Preview"><svg class="ico" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg></button>
+    </div>
+    <button class="pill"><svg class="st st-active" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.6 5.3v5.4L11 8z" fill="currentColor"/></svg>Active</button>
+    <button class="btn">Restore</button>
+    <button class="btn danger">Delete forever</button>
+  </div>
+  <h3>Status glyphs</h3>
+  <div class="stage">
+    <span class="pill"><svg class="st st-active" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.6 5.3v5.4L11 8z" fill="currentColor"/></svg>Active</span>
+    <span class="pill"><svg class="st st-on_hold" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 5.6v4.8M9.5 5.6v4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>On Hold</span>
+    <span class="pill"><svg class="st st-completed" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.9 8.2l2.1 2.1 4.1-4.4" fill="none" stroke="var(--bg-list)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Completed</span>
+    <span class="pill"><svg class="st st-dropped" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" fill="none" stroke="var(--bg-list)" stroke-width="1.7" stroke-linecap="round"/></svg>Dropped</span>
+  </div>
+  <h3>Search field and tags</h3>
+  <div class="stage">
+    <label class="search" style="max-width:260px"><svg class="ico" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg><input placeholder="Search" aria-label="Search"></label>
+    <div class="tagrow"><span class="tag">rust</span><span class="tag on">design</span><span class="tag">idea</span></div>
+  </div>
+  <h3>Sidebar rows</h3>
+  <div class="stage col" style="background:var(--bg-sidebar)">
+    <button class="row on"><svg class="ico" viewBox="0 0 16 16"><path d="M3 2.5h7l3 3v8H3z"/><path d="M5.5 8h5M5.5 10.5h5"/></svg>All Notes<span class="n">128</span></button>
+    <button class="row"><svg class="ico" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>Projects<span class="n">41</span></button>
+    <button class="row"><svg class="st st-completed" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.9 8.2l2.1 2.1 4.1-4.4" fill="none" stroke="var(--bg-sidebar)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Completed<span class="n">62</span></button>
+  </div>
+  <h3>Note list item</h3>
+  <div class="stage">
+    <div class="item on" style="flex:1">
+      <h4><svg class="st st-active" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.6 5.3v5.4L11 8z" fill="currentColor"/></svg><span>Venus storage layer</span></h4>
+      <p>One SQLite file in the app data folder. Search uses FTS5 so results show while typing.</p>
+      <div class="meta"><span>2m ago</span><span class="tag">rust</span><span class="tag">sql</span></div>
+    </div>
+    <div class="item" style="flex:1">
+      <h4><span>Reading: local-first software</span></h4>
+      <p>Seven ideals. The network is optional, your work is always available.</p>
+      <div class="meta"><span>Yesterday</span><span class="tag">idea</span></div>
+    </div>
+  </div>
+</main>
+<script>
+const root = document.documentElement;
+document.getElementById("theme").addEventListener("click", () => {
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+});
+if (location.hash === "#light") root.dataset.theme = "light";
+</script>
+</body>
+</html>

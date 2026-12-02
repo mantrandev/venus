@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Venus — design mock</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+  --radius-s: 5px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --sidebar-w: 228px;
+  --list-w: 304px;
+  --status-active: #5b9dff;
+  --status-hold: #e5b454;
+  --status-done: #5fc38a;
+  --status-dropped: #8b879a;
+}
+[data-theme="dark"] {
+  --bg-sidebar: #15141b;
+  --bg-list: #1a1921;
+  --bg-editor: #1f1e27;
+  --bg-raised: #272631;
+  --bg-hover: #24232d;
+  --bg-selected: #2e2c3a;
+  --border: #2b2a36;
+  --text: #e8e5ef;
+  --text-2: #b1adbf;
+  --text-3: #7d798d;
+  --accent: #f2a65a;
+  --accent-soft: rgba(242, 166, 90, .14);
+  --accent-text: #1b1206;
+  --code-bg: #18171f;
+  --syn-key: #c9a0ff;
+  --syn-str: #9fd6a0;
+  --syn-fn: #7fb4ff;
+  --syn-com: #6f6b80;
+  --md-mark: #6f6b80;
+  --md-head: #f2a65a;
+  --shadow: 0 24px 64px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+[data-theme="light"] {
+  --bg-sidebar: #f1efe9;
+  --bg-list: #f8f6f1;
+  --bg-editor: #fffefb;
+  --bg-raised: #ffffff;
+  --bg-hover: #ebe8e0;
+  --bg-selected: #e4e0d6;
+  --border: #e2ded4;
+  --text: #25232c;
+  --text-2: #55515f;
+  --text-3: #8d8896;
+  --accent: #cf6f17;
+  --accent-soft: rgba(207, 111, 23, .12);
+  --accent-text: #ffffff;
+  --code-bg: #f4f2ec;
+  --syn-key: #8a3fd1;
+  --syn-str: #2f7d46;
+  --syn-fn: #1f62c9;
+  --syn-com: #9a95a3;
+  --md-mark: #a9a4b1;
+  --md-head: #b85e0d;
+  --shadow: 0 24px 64px rgba(40, 30, 10, .18), 0 0 0 1px rgba(0, 0, 0, .08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg-editor);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  transition: background .2s var(--ease), color .2s var(--ease);
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.app { display: grid; grid-template-columns: var(--sidebar-w) var(--list-w) 1fr; height: 100vh; }
+.sidebar { background: var(--bg-sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+.titlebar { height: 44px; display: flex; align-items: center; padding: 0 14px; gap: 8px; flex: none; }
+.lights { display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--border); }
+.brand { margin-left: auto; font-weight: 600; letter-spacing: .02em; color: var(--text-3); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.brand b { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd9a8, var(--accent)); }
+.nav { padding: 4px 8px 12px; overflow: auto; flex: 1; }
+.nav h6 { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; padding: 16px 8px 6px; display: flex; justify-content: space-between; }
+.row { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: var(--radius-s); color: var(--text-2); transition: background .12s var(--ease); }
+.row:hover { background: var(--bg-hover); }
+.row.on { background: var(--bg-selected); color: var(--text); }
+.row .n { margin-left: auto; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.row.sub { padding-left: 26px; }
+.ico { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin: 0 3px; }
+.tagrow { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 8px; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--bg-hover); color: var(--text-2); }
+.side-foot { flex: none; border-top: 1px solid var(--border); padding: 8px; display: flex; gap: 4px; }
+.iconbtn { width: 28px; height: 28px; border-radius: var(--radius-s); display: grid; place-items: center; color: var(--text-3); transition: background .12s var(--ease), color .12s var(--ease); }
+.iconbtn:hover { background: var(--bg-hover); color: var(--text); }
+.sync { margin-left: auto; align-self: center; font-size: 11px; color: var(--text-3); padding-right: 6px; }
+.list { background: var(--bg-list); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+.list-head { height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 10px; flex: none; }
+.search { flex: 1; height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 9px; border-radius: var(--radius-m); background: var(--bg-hover); color: var(--text-3); }
+.search kbd, .hint kbd, .pal kbd { font-family: var(--font-ui); font-size: 10.5px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-3); }
+.search kbd { margin-left: auto; }
+.newbtn { width: 28px; height: 28px; border-radius: var(--radius-m); background: var(--accent); color: var(--accent-text); display: grid; place-items: center; }
+.list-sub { display: flex; justify-content: space-between; padding: 6px 14px 8px; font-size: 11px; color: var(--text-3); }
+.items { overflow: auto; padding: 0 6px 8px; flex: 1; }
+.item { padding: 10px 10px 11px; border-radius: var(--radius-m); position: relative; transition: background .12s var(--ease); }
+.item + .item { margin-top: 1px; }
+.item:hover { background: var(--bg-hover); }
+.item.on { background: var(--bg-selected); }
+.item.on::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent); }
+.item h4 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.item h4 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item p { color: var(--text-3); font-size: 12px; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; gap: 6px; align-items: center; margin-top: 7px; font-size: 11px; color: var(--text-3); }
+.meta .tag { padding: 1px 7px; }
+.editor { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ed-head { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--border); flex: none; }
+.crumb { color: var(--text-3); display: flex; align-items: center; gap: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; font-size: 11.5px; background: var(--bg-hover); color: var(--text-2); }
+.seg { margin-left: auto; display: flex; background: var(--bg-hover); border-radius: var(--radius-m); padding: 2px; }
+.seg button { height: 22px; padding: 0 10px; border-radius: 6px; font-size: 11.5px; color: var(--text-3); }
+.seg button.on { background: var(--bg-raised); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+.title { padding: 22px 32px 6px; font-size: 24px; font-weight: 700; letter-spacing: -.01em; flex: none; }
+.ed-tags { padding: 0 32px 14px; display: flex; gap: 6px; align-items: center; flex: none; }
+.ed-tags .tag.add { background: none; border: 1px dashed var(--border); color: var(--text-3); }
+.panes { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; border-top: 1px solid var(--border); }
+.src { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.75; padding: 20px 28px; overflow: auto; white-space: pre-wrap; color: var(--text-2); border-right: 1px solid var(--border); }
+.src .h { color: var(--md-head); font-weight: 600; }
+.src .m { color: var(--md-mark); }
+.src .k { color: var(--syn-key); }
+.src .s { color: var(--syn-str); }
+.src .f { color: var(--syn-fn); }
+.src .c { color: var(--syn-com); }
+.src .cur { display: inline-block; width: 2px; height: 1.15em; background: var(--accent); vertical-align: text-bottom; animation: blink 1.1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.prev { padding: 20px 32px; overflow: auto; font-size: 14px; line-height: 1.7; }
+.prev h2 { font-size: 17px; margin: 4px 0 10px; }
+.prev p { margin-bottom: 12px; color: var(--text-2); }
+.prev ul { list-style: none; margin-bottom: 14px; }
+.prev li { display: flex; gap: 9px; align-items: center; padding: 2px 0; color: var(--text-2); }
+.box { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--text-3); flex: none; display: grid; place-items: center; }
+.box.ok { background: var(--accent); border-color: var(--accent); }
+.box.ok::after { content: ""; width: 7px; height: 4px; border-left: 2px solid var(--accent-text); border-bottom: 2px solid var(--accent-text); transform: rotate(-45deg) translateY(-1px); }
+.prev li.done { color: var(--text-3); text-decoration: line-through; }
+.prev pre { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.65; background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius-m); padding: 12px 14px; margin-bottom: 14px; overflow: auto; }
+.prev code { font-family: var(--font-mono); font-size: 12.5px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+.prev pre .k { color: var(--syn-key); }
+.prev pre .s { color: var(--syn-str); }
+.prev pre .f { color: var(--syn-fn); }
+.prev pre .c { color: var(--syn-com); }
+.statusbar { height: 26px; flex: none; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 14px; padding: 0 16px; font-size: 11px; color: var(--text-3); }
+.statusbar .sp { margin-left: auto; }
+.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .32); display: grid; place-items: start center; padding-top: 14vh; opacity: 0; pointer-events: none; transition: opacity .14s var(--ease); }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.pal { width: 560px; background: var(--bg-raised); border-radius: var(--radius-l); box-shadow: var(--shadow); overflow: hidden; transform: translateY(-6px) scale(.985); transition: transform .16s var(--ease); }
+.scrim.open .pal { transform: none; }
+.pal-in { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--border); font-size: 15px; color: var(--text-3); }
+.pal h6 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); padding: 10px 16px 4px; }
+.pal .row { margin: 0 6px; height: 34px; }
+.pal .row kbd { margin-left: auto; }
+.pal-foot { padding: 8px 16px; margin-top: 6px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-3); display: flex; gap: 14px; }
+.hint { position: fixed; right: 16px; bottom: 38px; font-size: 11px; color: var(--text-3); background: var(--bg-raised); padding: 6px 10px; border-radius: var(--radius-m); box-shadow: var(--shadow); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="titlebar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="brand"><b></b>Venus</div>
+    </div>
+    <nav class="nav">
+      <div class="row on"><svg class="ico" viewBox="0 0 16 16"><path d="M3 2.5h7l3 3v8H3z"/><path d="M5.5 8h5M5.5 10.5h5"/></svg>All Notes<span class="n">128</span></div>
+      <div class="row"><svg class="ico" viewBox="0 0 16 16"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg>Pinned<span class="n">6</span></div>
+      <h6>Notebooks <span>+</span></h6>
+      <div class="row"><svg class="ico" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>Inbox<span class="n">12</span></div>
+      <div class="row"><svg class="ico" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>Projects<span class="n">41</span></div>
+      <div class="row sub">Venus<span class="n">17</span></div>
+      <div class="row sub">Dotfiles<span class="n">9</span></div>
+      <div class="row"><svg class="ico" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>Learning<span class="n">33</span></div>
+      <div class="row"><svg class="ico" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>Journal<span class="n">42</span></div>
+      <h6>Status</h6>
+      <div class="row"><i class="dot" style="background:var(--status-active)"></i>Active<span class="n">14</span></div>
+      <div class="row"><i class="dot" style="background:var(--status-hold)"></i>On Hold<span class="n">5</span></div>
+      <div class="row"><i class="dot" style="background:var(--status-done)"></i>Completed<span class="n">62</span></div>
+      <div class="row"><i class="dot" style="background:var(--status-dropped)"></i>Dropped<span class="n">3</span></div>
+      <h6>Tags</h6>
+      <div class="tagrow"><span class="tag">rust</span><span class="tag">design</span><span class="tag">idea</span><span class="tag">ios</span><span class="tag">sql</span><span class="tag">howto</span></div>
+    </nav>
+    <div class="side-foot">
+      <button class="iconbtn" id="theme" title="Toggle theme"><svg class="ico" viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 016.5 3 5.5 5.5 0 1013 9.5z"/></svg></button>
+      <button class="iconbtn" title="Settings"><svg class="ico" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M3.6 12.4l1.2-1.2M11.2 4.8l1.2-1.2"/></svg></button>
+      <span class="sync">Local · saved</span>
+    </div>
+  </aside>
+  <section class="list">
+    <div class="list-head">
+      <div class="search"><svg class="ico" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>Search notes<kbd>⌘F</kbd></div>
+      <button class="newbtn" title="New note"><svg class="ico" viewBox="0 0 16 16" style="opacity:1;stroke-width:2"><path d="M8 3v10M3 8h10"/></svg></button>
+    </div>
+    <div class="list-sub"><span>128 notes</span><span>Updated ↓</span></div>
+    <div class="items">
+      <div class="item on"><h4><i class="dot" style="background:var(--status-active)"></i><span>Venus storage layer</span></h4><p>SQLite with FTS5 for instant search. One file, WAL mode, migrations run at startup.</p><div class="meta"><span>2m ago</span><span class="tag">rust</span><span class="tag">sql</span></div></div>
+      <div class="item"><h4><i class="dot" style="background:var(--status-hold)"></i><span>Keyboard map draft</span></h4><p>Every action reachable without the mouse. Palette first, then list, then editor.</p><div class="meta"><span>1h ago</span><span class="tag">design</span></div></div>
+      <div class="item"><h4><span>Reading: local-first software</span></h4><p>Seven ideals. The network is optional, your work is always available.</p><div class="meta"><span>Yesterday</span><span class="tag">idea</span></div></div>
+      <div class="item"><h4><i class="dot" style="background:var(--status-done)"></i><span>Set up signing for macOS builds</span></h4><p>Developer ID, notarize, staple. Script the whole thing once.</p><div class="meta"><span>Mon</span><span class="tag">howto</span></div></div>
+      <div class="item"><h4><span>Journal — Nov 28</span></h4><p>Slow morning. Finished the palette interaction and it finally feels right.</p><div class="meta"><span>Nov 28</span></div></div>
+      <div class="item"><h4><i class="dot" style="background:var(--status-dropped)"></i><span>Plugin API sketch</span></h4><p>Too early. Revisit after the core is stable.</p><div class="meta"><span>Nov 21</span><span class="tag">idea</span></div></div>
+    </div>
+  </section>
+  <main class="editor">
+    <div class="ed-head">
+      <span class="crumb">Projects <span>›</span> Venus</span>
+      <span class="pill"><i class="dot" style="background:var(--status-active);margin:0"></i>Active</span>
+      <div class="seg"><button>Edit</button><button class="on">Split</button><button>Preview</button></div>
+      <button class="iconbtn" title="Pin"><svg class="ico" viewBox="0 0 16 16"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg></button>
+    </div>
+    <div class="title">Venus storage layer</div>
+    <div class="ed-tags"><span class="tag">rust</span><span class="tag">sql</span><span class="tag add">+ tag</span></div>
+    <div class="panes">
+      <div class="src"><span class="h"><span class="m">##</span> Decisions</span>
+
+One SQLite file in the app data folder. Search uses <span class="m">`</span>FTS5<span class="m">`</span> so results show while typing.
+
+<span class="m">- [x]</span> WAL mode
+<span class="m">- [x]</span> Migrations at startup
+<span class="m">- [ ]</span> Debounced autosave<span class="cur"></span>
+
+<span class="m">```rust</span>
+<span class="k">pub fn</span> <span class="f">search</span>(db: &amp;Db, q: &amp;<span class="k">str</span>) -> Vec&lt;Hit&gt; {
+    <span class="c">// bm25 ranks title above body</span>
+    db.<span class="f">query</span>(<span class="s">"SELECT id FROM notes_fts WHERE notes_fts MATCH ?1"</span>, q)
+}
+<span class="m">```</span></div>
+      <div class="prev">
+        <h2>Decisions</h2>
+        <p>One SQLite file in the app data folder. Search uses <code>FTS5</code> so results show while typing.</p>
+        <ul>
+          <li class="done"><span class="box ok"></span>WAL mode</li>
+          <li class="done"><span class="box ok"></span>Migrations at startup</li>
+          <li><span class="box"></span>Debounced autosave</li>
+        </ul>
+<pre><span class="k">pub fn</span> <span class="f">search</span>(db: &amp;Db, q: &amp;<span class="k">str</span>) -> Vec&lt;Hit&gt; {
+    <span class="c">// bm25 ranks title above body</span>
+    db.<span class="f">query</span>(<span class="s">"SELECT id FROM notes_fts WHERE notes_fts MATCH ?1"</span>, q)
+}</pre>
+      </div>
+    </div>
+    <div class="statusbar"><span>Ln 7, Col 24</span><span>86 words</span><span class="sp">Markdown</span><span>Saved</span></div>
+  </main>
+</div>
+<div class="scrim" id="scrim">
+  <div class="pal">
+    <div class="pal-in"><svg class="ico" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>Type a command or note title</div>
+    <h6>Notes</h6>
+    <div class="row on"><i class="dot" style="background:var(--status-active)"></i>Venus storage layer<kbd>↵</kbd></div>
+    <div class="row"><i class="dot" style="background:var(--status-hold)"></i>Keyboard map draft</div>
+    <h6>Commands</h6>
+    <div class="row">New note<kbd>⌘N</kbd></div>
+    <div class="row">Set status: Completed<kbd>⌘⇧C</kbd></div>
+    <div class="row">Toggle preview<kbd>⌘E</kbd></div>
+    <div class="row">Switch theme<kbd>⌘⇧L</kbd></div>
+    <div class="pal-foot"><span>↑↓ move</span><span>↵ open</span><span>esc close</span></div>
+  </div>
+</div>
+<div class="hint"><kbd>⌘K</kbd> palette · <kbd>⌘⇧L</kbd> theme</div>
+<script>
+const root = document.documentElement;
+const scrim = document.getElementById("scrim");
+const flip = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; };
+document.getElementById("theme").addEventListener("click", flip);
+scrim.addEventListener("click", (e) => { if (e.target === scrim) scrim.classList.remove("open"); });
+addEventListener("keydown", (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); scrim.classList.toggle("open"); }
+  if (mod && e.shiftKey && e.key.toLowerCase() === "l") { e.preventDefault(); flip(); }
+  if (e.key === "Escape") scrim.classList.remove("open");
+});
+if (location.hash.includes("light")) root.dataset.theme = "light";
+if (location.hash.includes("palette")) scrim.classList.add("open");
+</script>
+</body>
+</html>

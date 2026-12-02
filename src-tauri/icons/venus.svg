@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="190"/></clipPath>
+    <clipPath id="disc"><circle cx="512" cy="512" r="212"/></clipPath>
+    <clipPath id="front"><rect x="0" y="512" width="1024" height="400"/></clipPath>
+    <pattern id="grid" x="100" y="100" width="103" height="103" patternUnits="userSpaceOnUse">
+      <path d="M103 0H0V103" fill="none" stroke="#4c3513" stroke-width="4"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="#3e2a0f"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#grid)"/>
+  </g>
+  <g transform="rotate(-20 512 512)">
+    <ellipse cx="512" cy="512" rx="372" ry="118" fill="none" stroke="#2a1a06" stroke-width="54"/>
+    <ellipse cx="512" cy="512" rx="372" ry="118" fill="none" stroke="#f4e3bf" stroke-width="30"/>
+  </g>
+  <circle cx="512" cy="512" r="212" fill="#dca43c"/>
+  <g clip-path="url(#disc)" fill="none" stroke="#c48c2d" stroke-linecap="round">
+    <path d="M300 430 Q430 392 560 430 T790 420" stroke-width="38"/>
+    <path d="M250 548 Q390 510 530 548" stroke-width="38"/>
+    <path d="M420 640 Q520 612 640 640" stroke-width="32"/>
+  </g>
+  <circle cx="512" cy="512" r="212" fill="none" stroke="#2a1a06" stroke-width="20"/>
+  <g transform="rotate(-20 512 512)">
+    <g clip-path="url(#front)">
+      <ellipse cx="512" cy="512" rx="372" ry="118" fill="none" stroke="#2a1a06" stroke-width="54"/>
+      <ellipse cx="512" cy="512" rx="372" ry="118" fill="none" stroke="#f4e3bf" stroke-width="30"/>
+    </g>
+    <circle cx="842" cy="458" r="36" fill="#fffaf0" stroke="#2a1a06" stroke-width="18"/>
+  </g>
+</svg>
