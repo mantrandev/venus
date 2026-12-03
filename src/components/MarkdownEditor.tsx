@@ -8,6 +8,7 @@ import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { runEditorKey } from "../commands";
+import { codeBlocks } from "../editor/codeblock";
 import { pasteLink } from "../editor/markdown-commands";
 import { edit, useStore } from "../store";
 
@@ -17,6 +18,40 @@ const theme = EditorView.theme({
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.75", padding: "24px 40px" },
   ".cm-content": { padding: "0", caretColor: "var(--accent)" },
   ".cm-line": { padding: "0" },
+  ".cm-codeblock": {
+    position: "relative",
+    padding: "0 var(--space-5)",
+    backgroundColor: "color-mix(in srgb, var(--text) 5%, transparent)",
+    boxShadow: "inset 1px 0 0 var(--border), inset -1px 0 0 var(--border)",
+  },
+  ".cm-codeblock-begin": {
+    paddingTop: "var(--space-2)",
+    borderTopLeftRadius: "var(--radius-m)",
+    borderTopRightRadius: "var(--radius-m)",
+    boxShadow: "inset 1px 0 0 var(--border), inset -1px 0 0 var(--border), inset 0 1px 0 var(--border)",
+  },
+  ".cm-codeblock-end": {
+    paddingBottom: "var(--space-2)",
+    borderBottomLeftRadius: "var(--radius-m)",
+    borderBottomRightRadius: "var(--radius-m)",
+    boxShadow: "inset 1px 0 0 var(--border), inset -1px 0 0 var(--border), inset 0 -1px 0 var(--border)",
+  },
+  ".cm-codeblock-begin.cm-codeblock-end": { boxShadow: "inset 0 0 0 1px var(--border)" },
+  ".cm-codeblock-copy": {
+    position: "absolute",
+    top: "var(--space-2)",
+    right: "var(--space-2)",
+    width: "var(--control-xs)",
+    height: "var(--control-xs)",
+    display: "grid",
+    placeItems: "center",
+    borderRadius: "var(--radius-s)",
+    backgroundColor: "var(--bg-raised)",
+    color: "var(--text-3)",
+    cursor: "pointer",
+  },
+  ".cm-codeblock-copy:hover": { color: "var(--text)" },
+  ".cm-codeblock-copy .ico": { width: "var(--icon-s)", height: "var(--icon-s)" },
   ".cm-cursor, .cm-dropCursor": { borderLeft: "2px solid var(--accent)" },
   "&.cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-editor .cm-selectionBackground": {
     background: "var(--bg-selected)",
@@ -138,6 +173,7 @@ export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; va
           }),
           markdown({ base: markdownLanguage, codeLanguages: languages }),
           syntaxHighlighting(highlight),
+          codeBlocks,
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ "aria-label": "Note body" }),
           editable.of(readOnlyExt(readOnly)),
