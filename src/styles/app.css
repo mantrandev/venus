@@ -149,13 +149,10 @@ input:focus-visible { outline: none; }
 .panes { position: relative; flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; border-top: 1px solid var(--border); transition: border-color var(--dur-fast) var(--ease); }
 .panes.edit, .panes.preview { grid-template-columns: 1fr; }
 .panes.edit:not(.scrolled), .panes.preview:not(.scrolled) { border-top-color: transparent; }
-.editor:has(> .panes:not(.split)) :is(.title, .ed-meta) { padding-left: max(var(--ed-inset), calc(50% - 360px)); padding-right: max(var(--ed-inset), calc(50% - 360px)); }
 .src { min-width: 0; min-height: 0; overflow: hidden; user-select: text; -webkit-user-select: text; }
 .panes.split .src { border-right: 1px solid var(--border); }
-.panes.edit .src .cm-scroller, .panes.preview .prev { padding-left: max(var(--ed-inset), calc(50% - 360px)); padding-right: max(var(--ed-inset), calc(50% - 360px)); }
 .hint { position: absolute; top: var(--space-4); left: var(--ed-inset); right: var(--ed-inset); display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--editor-font); line-height: 1.75; color: var(--text-3); white-space: nowrap; overflow: hidden; pointer-events: none; }
 .panes.split .hint { right: calc(50% + var(--ed-inset)); flex-wrap: wrap; }
-.panes.edit .hint { left: max(var(--ed-inset), calc(50% - 360px)); right: max(var(--ed-inset), calc(50% - 360px)); }
 .hint button { display: inline-flex; align-items: baseline; gap: var(--space-3); padding: 0 var(--space-2); border-radius: var(--radius-xs); color: var(--text-2); pointer-events: auto; }
 .hint button:hover { color: var(--text); background: var(--bg-hover); }
 .hint kbd { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-3); }
