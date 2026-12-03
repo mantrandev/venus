@@ -6,6 +6,7 @@ type Align = "left" | "right" | "center" | "none";
 interface Table {
   rows: string[][];
   aligns: Align[];
+  delimiter: boolean;
   row: number;
   col: number;
 }
@@ -28,6 +29,11 @@ function tableAt(state: EditorState) {
     for (let n: ReturnType<typeof tree.resolveInner> | null = tree.resolveInner(head, side); n; n = n.parent) {
       if (n.name === "Table") return state.doc.lineAt(n.from).from === n.from ? n : null;
     }
+  }
+  const line = state.doc.lineAt(head);
+  if (!/^\s*\|/.test(line.text)) return null;
+  for (let n: ReturnType<typeof tree.resolveInner> | null = tree.resolveInner(line.from + line.text.indexOf("|"), 1); n; n = n.parent) {
+    if (n.name === "Paragraph") return line;
   }
   return null;
 }
@@ -57,7 +63,7 @@ function read(state: EditorState): Read | null {
   const lines = Array.from({ length: last - first + 1 }, (_, i) => split(doc.line(first + i).text));
   const cols = Math.max(...lines.map((l) => l.length));
   const fill = (cells: { text: string }[]) => Array.from({ length: cols }, (_, i) => cells[i]?.text ?? "");
-  const aligns = fill(lines[1]).map((d): Align => (d.startsWith(":") ? (d.endsWith(":") ? "center" : "left") : d.endsWith(":") ? "right" : "none"));
+  const aligns = fill(lines[1] ?? []).map((d): Align => (d.startsWith(":") ? (d.endsWith(":") ? "center" : "left") : d.endsWith(":") ? "right" : "none"));
   const line = doc.lineAt(head);
   const at = head - line.from;
   const cells = lines[line.number - first];
@@ -68,6 +74,7 @@ function read(state: EditorState): Read | null {
     to: doc.line(last).to,
     rows: [fill(lines[0]), ...lines.slice(2).map(fill)],
     aligns,
+    delimiter: lines.length > 1,
     row: Math.max(line.number - first - 1, 0),
     col,
     offset: cell ? Math.min(Math.max(at - cell.start, 0), cell.text.length) : 0,
@@ -77,7 +84,7 @@ function read(state: EditorState): Read | null {
 const width = (s: string) =>
   [...s].reduce((w, ch) => w + (/\p{M}/u.test(ch) ? 0 : /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 2 : 1), 0);
 
-function render({ rows, aligns }: Table) {
+function render({ rows, aligns, delimiter: withDelimiter }: Table) {
   const widths = aligns.map((_, c) => Math.max(3, ...rows.map((r) => width(r[c]))));
   const lead = (s: string, c: number) => {
     const gap = widths[c] - width(s);
@@ -88,10 +95,10 @@ function render({ rows, aligns }: Table) {
     const a = aligns[c];
     return (a === "left" || a === "center" ? ":" : "-") + "-".repeat(w - 2) + (a === "right" || a === "center" ? ":" : "-");
   });
-  const lines = [rows[0].map(pad), delimiter, ...rows.slice(1).map((r) => r.map(pad))];
+  const lines = [rows[0].map(pad), ...(withDelimiter ? [delimiter] : []), ...rows.slice(1).map((r) => r.map(pad))];
   const text = lines.map((cells) => `| ${cells.join(" | ")} |`).join("\n");
   const at = (row: number, col: number) => {
-    const li = row ? row + 1 : 0;
+    const li = row && withDelimiter ? row + 1 : row;
     let pos = lines.slice(0, li).reduce((n, cells) => n + cells.join(" | ").length + 5, 0) + 2;
     for (let c = 0; c < col; c++) pos += lines[li][c].length + 3;
     return pos + lead(rows[row][col], col);
@@ -123,8 +130,7 @@ const moveTo = (t: Table, row: number, col: number): Next => ({ ...t, row, col, 
 
 export const nextCell = tableCommand((t) => {
   if (t.col < t.aligns.length - 1) return moveTo(t, t.row, t.col + 1);
-  const rows = t.row === t.rows.length - 1 ? withRow(t, t.rows.length) : t.rows;
-  return moveTo({ ...t, rows }, t.row + 1, 0);
+  return moveTo({ ...t, rows: t.rows.map((r) => [...r, ""]), aligns: [...t.aligns, "none"] }, t.row, t.col + 1);
 });
 
 export const previousCell = tableCommand((t) => {
@@ -134,10 +140,13 @@ export const previousCell = tableCommand((t) => {
 
 export const nextRow = tableCommand((t) => {
   const rows = t.row === t.rows.length - 1 ? withRow(t, t.rows.length) : t.rows;
-  return moveTo({ ...t, rows }, t.row + 1, t.col);
+  return moveTo({ ...t, rows, delimiter: true }, t.row + 1, 0);
 });
 
-export const insertRow = tableCommand((t) => ({ ...t, rows: withRow(t, t.row + 1), row: t.row + 1, offset: 0 }));
+export const insertRow = tableCommand((t) => {
+  const at = Math.max(t.row, 1);
+  return { ...t, rows: withRow(t, at), delimiter: true, row: at, col: 0, offset: 0 };
+});
 
 export const leaveTable: StateCommand = ({ state, dispatch }) => {
   const t = !state.readOnly && read(state);

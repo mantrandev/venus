@@ -33,9 +33,9 @@ describe("table navigation", () => {
     expect(run(at("a |"), t["table-next-cell"])).toBe(lines("| a   | «bb»  |", "| --- | :-: |", "| ccc |  d  |"));
   });
 
-  it("wraps to the next row and appends a row after the last cell", () => {
-    expect(run(at("bb"), t["table-next-cell"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| «ccc» |  d  |"));
-    expect(run(at("d |"), t["table-next-cell"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| ccc |  d  |", "| ‸    |     |"));
+  it("adds a column on Tab from the last column", () => {
+    expect(run(at("bb"), t["table-next-cell"])).toBe(lines("| a   | bb  | ‸    |", "| --- | :-: | --- |", "| ccc |  d  |     |"));
+    expect(run(at("d |"), t["table-next-cell"])).toBe(lines("| a   | bb  |     |", "| --- | :-: | --- |", "| ccc |  d  | ‸    |"));
   });
 
   it("goes back a cell on Shift+Tab and stops at the first cell", () => {
@@ -43,9 +43,10 @@ describe("table navigation", () => {
     expect(run(at("a |"), t["table-previous-cell"])).toBe(lines("| «a»   | bb  |", "| --- | :-: |", "| ccc |  d  |"));
   });
 
-  it("moves down a row on Enter and appends at the end", () => {
-    expect(run(at("bb"), t["table-next-row"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| ccc |  «d»  |"));
-    expect(run(at("ccc"), t["table-next-row"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| ccc |  d  |", "| ‸    |     |"));
+  it("moves to the first column of the next row on Enter and appends at the end", () => {
+    expect(run(at("bb"), t["table-next-row"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| «ccc» |  d  |"));
+    expect(run(at("d |"), t["table-next-row"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| ccc |  d  |", "| ‸    |     |"));
+    expect(run(table + "‸", t["table-next-row"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| ccc |  d  |", "| ‸    |     |"));
   });
 
   it("moves by cell and clamps at the edges", () => {
@@ -55,7 +56,8 @@ describe("table navigation", () => {
     expect(run(at("a |"), t["table-cell-down"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| «ccc» |  d  |"));
   });
 
-  it("inserts a row below and leaves the table", () => {
+  it("inserts a row above and leaves the table", () => {
+    expect(run(at("d |"), t["table-insert-row"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| ‸    |     |", "| ccc |  d  |"));
     expect(run(at("a |"), t["table-insert-row"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| ‸    |     |", "| ccc |  d  |"));
     expect(run(at("a |") + "\n\ntail", t["table-leave"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| ccc |  d  |", "‸", "", "tail"));
   });
@@ -88,6 +90,22 @@ describe("table structure", () => {
     expect(run(lines("| ‸a | b |", "| - | - |", "| 漢字 | Việt |"), t["table-align-none"])).toBe(
       lines("| ‸a    | b    |", "| ---- | ---- |", "| 漢字 | Việt |"),
     );
+  });
+});
+
+describe("a header line without a delimiter row", () => {
+  it("adds columns on Tab without a delimiter row", () => {
+    expect(run("| h1‸", t["table-next-cell"])).toBe("| h1  | ‸    |");
+    expect(run("  | a | b |‸", t["table-next-cell"])).toBe("| a   | b   | ‸    |");
+  });
+
+  it("creates the delimiter row and a first body row on Enter", () => {
+    expect(run("| a | b |‸", t["table-next-row"])).toBe(lines("| a   | b   |", "| --- | --- |", "| ‸    |     |"));
+  });
+
+  it("ignores a pipe line inside a code block", () => {
+    expect(t["table-next-cell"]({ state: make(lines("```", "| a‸", "```")), dispatch: () => {} })).toBe(false);
+    expect(t["table-next-row"]({ state: make(lines("    | a‸")), dispatch: () => {} })).toBe(false);
   });
 });
 

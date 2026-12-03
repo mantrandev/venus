@@ -1,3 +1,4 @@
+import { closeFence } from "./codeblock";
 import {
   copyLineDown,
   copyLineUp,
@@ -218,7 +219,7 @@ export const editorCommands: Record<string, StateCommand> = {
   "code-block": codeBlock,
   "horizontal-rule": horizontalRule,
   "insert-link": insertLink,
-  "newline-continue": insertNewlineContinueMarkup,
+  "newline-continue": (target) => closeFence(target) || insertNewlineContinueMarkup(target),
   "newline-plain": insertNewline,
   "blank-line-below": insertBlankLine,
   "line-above": insertLineAbove,

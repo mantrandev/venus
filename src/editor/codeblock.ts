@@ -1,5 +1,5 @@
 import { syntaxTree } from "@codemirror/language";
-import type { EditorState, Range } from "@codemirror/state";
+import { EditorSelection, type EditorState, type Range, type StateCommand } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 
 const copyIcon =
@@ -95,3 +95,26 @@ export const codeBlocks = ViewPlugin.fromClass(
   },
   { decorations: (plugin) => plugin.decorations },
 );
+
+export const closeFence: StateCommand = ({ state, dispatch }) => {
+  const range = state.selection.main;
+  if (state.readOnly || state.selection.ranges.length > 1 || !range.empty) return false;
+  const line = state.doc.lineAt(range.head);
+  const open = /^(\s*)(`{3,}|~{3,})[^`]*$/.exec(line.text);
+  if (!open || range.head !== line.to) return false;
+  let node: ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]> | null = syntaxTree(state).resolveInner(line.from, 1);
+  while (node && node.name !== "FencedCode") node = node.parent;
+  if (!node || state.doc.lineAt(node.from).number !== line.number) return false;
+  const last = state.doc.lineAt(node.to);
+  if (last.number !== line.number && /^\s*(`{3,}|~{3,})\s*$/.test(last.text)) return false;
+  const [, indent, fence] = open;
+  dispatch(
+    state.update({
+      changes: { from: range.head, insert: `\n${indent}\n${indent}${fence}` },
+      selection: EditorSelection.cursor(range.head + 1 + indent.length),
+      scrollIntoView: true,
+      userEvent: "input",
+    }),
+  );
+  return true;
+};
