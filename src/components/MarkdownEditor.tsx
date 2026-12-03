@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
+import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { search } from "@codemirror/search";
 import { Compartment, EditorState, Prec } from "@codemirror/state";
@@ -9,7 +10,7 @@ import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { runEditorKey } from "../commands";
 import { codeBlocks } from "../editor/codeblock";
-import { pasteLink } from "../editor/markdown-commands";
+import { pasteSpec } from "../editor/paste";
 import { edit, useStore } from "../store";
 
 const theme = EditorView.theme({
@@ -18,6 +19,8 @@ const theme = EditorView.theme({
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.75", padding: "24px 40px" },
   ".cm-content": { padding: "0", caretColor: "var(--accent)" },
   ".cm-line": { padding: "0" },
+  "&.cm-focused .cm-matchingBracket": { backgroundColor: "var(--accent-soft)", color: "var(--text)" },
+  "&.cm-focused .cm-nonmatchingBracket": { backgroundColor: "transparent", color: "var(--danger)" },
   ".cm-codeblock": {
     position: "relative",
     padding: "0 var(--space-5)",
@@ -164,16 +167,22 @@ export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; va
           phrases,
           EditorView.domEventHandlers({
             paste(e, view) {
-              const spec = pasteLink(view.state, e.clipboardData?.getData("text/plain") ?? "");
+              const spec = pasteSpec(view.state, e.clipboardData?.getData("text/plain") ?? "", e.clipboardData?.getData("text/html") ?? "");
               if (!spec) return false;
-              view.dispatch({ ...spec, userEvent: "input.paste" });
+              view.dispatch({ ...spec, userEvent: "input.paste", scrollIntoView: true });
               e.preventDefault();
               return true;
             },
           }),
-          markdown({ base: markdownLanguage, codeLanguages: languages }),
+          markdown({ base: markdownLanguage, codeLanguages: languages, pasteURLAsLink: false }),
+          EditorState.tabSize.of(2),
           syntaxHighlighting(highlight),
           codeBlocks,
+          indentOnInput(),
+          closeBrackets(),
+          markdownLanguage.data.of({ closeBrackets: { brackets: ["(", "[", "{", "'", '"', "`"] } }),
+          Prec.high(keymap.of(closeBracketsKeymap)),
+          bracketMatching(),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ "aria-label": "Note body" }),
           editable.of(readOnlyExt(readOnly)),
