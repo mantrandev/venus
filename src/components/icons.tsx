@@ -39,6 +39,8 @@ const paths: Record<string, ReactNode> = {
       <path d="M11.8 2.4l1.8 1.8L8.5 9.3l-2.2.4.4-2.2z" />
     </>
   ),
+  back: <path d="M13 8H3M7 4L3 8l4 4" />,
+  forward: <path d="M3 8h10M9 4l4 4-4 4" />,
   expand: <path d="M9.5 3H13v3.5M13 3L9 7M6.5 13H3V9.5M3 13l4-4" />,
   collapse: <path d="M13 6.5H9.5V3M9.5 6.5L13 3M3 9.5h3.5V13M6.5 9.5L3 13" />,
   copy: (

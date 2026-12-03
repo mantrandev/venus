@@ -16,7 +16,7 @@ import { edit, useStore } from "../store";
 const theme = EditorView.theme({
   "&": { height: "100%", color: "var(--text-2)", backgroundColor: "transparent", fontSize: "var(--editor-font)" },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.75", padding: "24px 40px" },
+  ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.75", padding: "var(--space-4) var(--ed-inset) var(--space-8)" },
   ".cm-content": { padding: "0", caretColor: "var(--accent)" },
   ".cm-line": { padding: "0" },
   "&.cm-focused .cm-matchingBracket": { backgroundColor: "var(--accent-soft)", color: "var(--text)" },
@@ -178,6 +178,7 @@ export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; va
           EditorState.tabSize.of(2),
           syntaxHighlighting(highlight),
           codeBlocks,
+          EditorView.scrollMargins.of(() => ({ top: 24, bottom: 24 })),
           indentOnInput(),
           closeBrackets(),
           markdownLanguage.data.of({ closeBrackets: { brackets: ["(", "[", "{", "'", '"', "`"] } }),

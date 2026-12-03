@@ -48,6 +48,7 @@
   --sidebar-w: 240px;
   --list-w: 320px;
   --traffic-inset: 80px;
+  --ed-inset: 16px;
 
   --status-active: #5b9dff;
   --status-hold: #e5b454;

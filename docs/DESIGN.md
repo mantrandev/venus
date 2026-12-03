@@ -30,7 +30,7 @@ Live reference: open `docs/design/design-system.html` in a browser. It loads the
 | Icon | `--icon-s` 14, `-m` 16, `-l` 18 | Inline, row, toolbar |
 | Radius | `--radius-xs` 4, `-s` 6, `-m` 8, `-l` 12, `-full` | Badge, row and button, field and card, palette, chip |
 | Motion | `--dur-fast` 120 ms, `--dur` 160 ms, `--dur-slow` 200 ms, `--ease` | |
-| Layout | `--sidebar-w` 240, `--list-w` 320, `--traffic-inset` 80 | The inset keeps macOS window buttons clear |
+| Layout | `--sidebar-w` 240, `--list-w` 320, `--traffic-inset` 80, `--ed-inset` 16 | The traffic inset keeps macOS window buttons clear. `--ed-inset` is the side padding of the editor column |
 | Colour | `--bg-sidebar`, `--bg-list`, `--bg-editor`, `--bg-raised`, `--bg-hover`, `--bg-selected`, `--border`, `--text`, `--text-2`, `--text-3`, `--accent`, `--accent-soft`, `--accent-text`, `--code-bg`, `--syn-*`, `--status-*`, `--danger` | Each has a dark and a light value |
 
 ## Not yet on tokens
