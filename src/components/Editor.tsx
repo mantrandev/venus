@@ -1,5 +1,5 @@
 import { keyFor } from "../keymap";
-import { edit, setPalette, setViewMode, toggleDistractionFree, togglePin, useStore, type ViewMode } from "../store";
+import { edit, setPalette, setViewMode, toggleDistractionFree, togglePin, trashCurrent, useStore, type ViewMode } from "../store";
 import type { Notebook } from "../types";
 import { Icon, type IconName } from "./icons";
 import { NoteMenu } from "./NoteMenu";
@@ -72,6 +72,9 @@ export function Editor() {
           onClick={togglePin}
         >
           <Icon name="star" />
+        </button>
+        <button className="iconbtn" aria-label="Move to trash" title="Move to trash" disabled={trashed} onClick={trashCurrent}>
+          <Icon name="trash" />
         </button>
         <NoteMenu pinned={note.pinned} disabled={trashed} />
       </div>
