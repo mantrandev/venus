@@ -26,6 +26,8 @@ interface State {
   note: Note | null;
   saveState: "saved" | "saving" | "error";
   cursor: { line: number; col: number };
+  canBack: boolean;
+  canForward: boolean;
   theme: Theme;
   themeChosen: boolean;
   viewMode: ViewMode;
@@ -50,6 +52,8 @@ export const useStore = create<State>(() => ({
   note: null,
   saveState: "saved",
   cursor: { line: 1, col: 1 },
+  canBack: false,
+  canForward: false,
   theme: systemDark.matches ? "dark" : "light",
   themeChosen: false,
   viewMode: "split",
@@ -138,6 +142,11 @@ function visit(id: string) {
   if (history[historyAt] === id) return;
   history = [...history.slice(0, historyAt + 1), id];
   historyAt = history.length - 1;
+  syncNav();
+}
+
+function syncNav() {
+  set({ canBack: historyAt > 0, canForward: historyAt < history.length - 1 });
 }
 
 export async function openNote(id: string, record = true) {
@@ -152,6 +161,7 @@ export async function goHistory(delta: 1 | -1) {
     try {
       await openNote(history[i], false);
       historyAt = i;
+      syncNav();
       return;
     } catch {
       continue;

@@ -26,6 +26,8 @@ export function Editor() {
   const notebooks = useStore((s) => s.notebooks);
   const full = useStore((s) => s.distractionFree);
   const saveState = useStore((s) => s.saveState);
+  const canBack = useStore((s) => s.canBack);
+  const canForward = useStore((s) => s.canForward);
   const fullLabel = full ? "Show sidebar and list" : "Hide sidebar and list";
   const fullBtn = (
     <button className="iconbtn" aria-label={fullLabel} aria-pressed={full} title={`${fullLabel} (${keyFor("distraction-free")})`} onClick={toggleDistractionFree}>
@@ -53,10 +55,10 @@ export function Editor() {
       <div className="ed-head" data-tauri-drag-region>
         <div className="ed-nav">
           {fullBtn}
-          <button className="iconbtn" aria-label="Back" title={`Back (${keyFor("back")})`} onClick={() => runCommand("back")}>
+          <button className="iconbtn" aria-label="Back" disabled={!canBack} title={`Back (${keyFor("back")})`} onClick={() => runCommand("back")}>
             <Icon name="back" />
           </button>
-          <button className="iconbtn" aria-label="Forward" title={`Forward (${keyFor("forward")})`} onClick={() => runCommand("forward")}>
+          <button className="iconbtn" aria-label="Forward" disabled={!canForward} title={`Forward (${keyFor("forward")})`} onClick={() => runCommand("forward")}>
             <Icon name="forward" />
           </button>
         </div>
