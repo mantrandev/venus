@@ -7,9 +7,26 @@ import {
   openSearchPanel,
   replaceAll,
   SearchQuery,
+  selectSelectionMatches,
   setSearchQuery,
 } from "@codemirror/search";
-import { deleteLine } from "@codemirror/commands";
+import {
+  addCursorAbove,
+  addCursorBelow,
+  cursorDocEnd,
+  cursorDocStart,
+  cursorGroupLeft,
+  cursorGroupRight,
+  cursorSubwordBackward,
+  cursorSubwordForward,
+  deleteGroupForward,
+  deleteLine,
+  selectGroupLeft,
+  selectGroupRight,
+  selectPageUp,
+  selectSubwordBackward,
+  selectSubwordForward,
+} from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -29,6 +46,7 @@ import {
   setCollapsed,
   setNotebookDraft,
   setPalette,
+  setQuery,
   setSort,
   setStatus,
   setView,
@@ -151,6 +169,11 @@ function openReplace(view: EditorView) {
   return true;
 }
 
+const scrollLine = (dir: number) => (view: EditorView) => {
+  view.scrollDOM.scrollTop += dir * view.defaultLineHeight;
+  return true;
+};
+
 const sortCommand = (sort: Sort, sortDir: SortDir, title: string): Command => ({ title, run: () => setSort(sort, sortDir) });
 
 const inEditor = (f: (view: EditorView) => boolean) => (view: EditorView | null) => (view ? f(view) : false);
@@ -185,6 +208,8 @@ const editorTitles: Record<string, string> = {
   "join-lines": "Join lines",
   "sort-lines": "Sort lines",
   "reverse-sort-lines": "Reverse sort lines",
+  "sort-lines-insensitive": "Sort lines, ignore case",
+  "reverse-sort-lines-insensitive": "Reverse sort lines, ignore case",
   undo: "Undo",
   redo: "Redo",
   "undo-selection": "Undo selection",
@@ -226,6 +251,28 @@ export const commands: Record<string, Command> = {
     run: () => {
       if (!focus("#search")) return false;
       document.querySelector<HTMLInputElement>("#search")!.select();
+    },
+  },
+  "search-all": {
+    title: "Search all notes",
+    run: () => {
+      setView({});
+      return commands.search.run(null);
+    },
+  },
+  "clear-search": {
+    run: () => {
+      setQuery("");
+      focus(".items");
+    },
+  },
+  "focus-title": { title: "Focus title", run: () => focus("#note-title") },
+  "note-menu": {
+    title: "Note actions",
+    run: () => {
+      const button = document.querySelector<HTMLButtonElement>(".note-menu > button");
+      if (!button || button.disabled || !button.offsetParent) return false;
+      button.click();
     },
   },
   "duplicate-note": { title: "Duplicate note", run: duplicateNote },
@@ -271,6 +318,23 @@ export const commands: Record<string, Command> = {
     Object.entries(editorCommands).map(([id, cmd]) => [id, { title: editorTitles[id], run: inEditor(cmd) }]),
   ),
   "delete-line": { title: "Delete line", run: inEditor(deleteLine) },
+  "add-cursor-above": { title: "Add cursor above", run: inEditor(addCursorAbove) },
+  "add-cursor-below": { title: "Add cursor below", run: inEditor(addCursorBelow) },
+  "subword-left": { run: inEditor(cursorSubwordBackward) },
+  "subword-right": { run: inEditor(cursorSubwordForward) },
+  "select-subword-left": { run: inEditor(selectSubwordBackward) },
+  "select-subword-right": { run: inEditor(selectSubwordForward) },
+  "doc-start": { run: inEditor(cursorDocStart) },
+  "doc-end": { run: inEditor(cursorDocEnd) },
+  "scroll-line-up": { run: inEditor(scrollLine(-1)) },
+  "scroll-line-down": { run: inEditor(scrollLine(1)) },
+  "word-left": { run: inEditor(cursorGroupLeft) },
+  "word-right": { run: inEditor(cursorGroupRight) },
+  "select-word-left": { run: inEditor(selectGroupLeft) },
+  "select-word-right": { run: inEditor(selectGroupRight) },
+  "delete-word-after": { run: inEditor(deleteGroupForward) },
+  "select-page-up": { run: inEditor(selectPageUp) },
+  "select-matches": { title: "Select all matches of selection", run: inEditor(selectSelectionMatches) },
   "paste-plain": { title: "Paste as plain text", run: inEditor(pastePlain) },
   "go-to-line": { title: "Jump to line", run: inEditor(gotoLine) },
   "center-line": {

@@ -186,7 +186,7 @@ export const joinLines = edit((state) => {
   return changes.length ? { changes } : null;
 });
 
-const sortBy = (reverse: boolean) =>
+const sortBy = (reverse: boolean, insensitive = false) =>
   edit((state) => {
     const r = state.selection.main;
     const from = r.empty ? 0 : state.doc.lineAt(r.from).from;
@@ -194,7 +194,7 @@ const sortBy = (reverse: boolean) =>
     const sorted = state
       .sliceDoc(from, to)
       .split("\n")
-      .sort((x, y) => x.localeCompare(y));
+      .sort((x, y) => x.localeCompare(y, undefined, insensitive ? { sensitivity: "accent" } : undefined));
     if (reverse) sorted.reverse();
     return { changes: { from, to, insert: sorted.join("\n") }, selection: r.empty ? r : EditorSelection.range(from, to) };
   });
@@ -232,6 +232,8 @@ export const editorCommands: Record<string, StateCommand> = {
   "join-lines": joinLines,
   "sort-lines": sortLines,
   "reverse-sort-lines": reverseSortLines,
+  "sort-lines-insensitive": sortBy(false, true),
+  "reverse-sort-lines-insensitive": sortBy(true, true),
   undo,
   redo,
   "undo-selection": undoSelection,

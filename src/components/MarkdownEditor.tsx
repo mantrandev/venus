@@ -122,6 +122,7 @@ export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; va
         extensions: [
           history(),
           drawSelection(),
+          EditorState.allowMultipleSelections.of(true),
           Prec.highest(keymap.of([{ any: runEditorKey, scope: "editor search-panel" }])),
           keymap.of(defaultKeymap.filter((b) => b.key !== "Mod-/")),
           search({ top: true }),

@@ -21,6 +21,22 @@ export function NoteMenu({ pinned, disabled }: { pinned: boolean; disabled: bool
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
 
+  useEffect(() => {
+    if (open) ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+  }, [open]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setOpen(false);
+      ref.current?.querySelector<HTMLElement>("button")?.focus();
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const items = [...(ref.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLElement) + (e.key === "ArrowDown" ? 1 : -1);
+    items[(i + items.length) % items.length]?.focus();
+  };
+
   const groups: [string, () => unknown, string?][][] = [
     [
       ["Move to Notebook…", () => setPalette("move"), keyFor("move-to-notebook")],
@@ -32,8 +48,8 @@ export function NoteMenu({ pinned, disabled }: { pinned: boolean; disabled: bool
   ];
 
   return (
-    <div className="note-menu" ref={ref} onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-      <button className="iconbtn" aria-haspopup="menu" aria-expanded={open} aria-label="Note actions" title="Note actions" disabled={disabled} onClick={() => setOpen(!open)}>
+    <div className="note-menu" ref={ref} onKeyDown={onKeyDown}>
+      <button className="iconbtn" aria-haspopup="menu" aria-expanded={open} aria-label="Note actions" title={`Note actions (${keyFor("note-menu")})`} disabled={disabled} onClick={() => setOpen(!open)}>
         <Icon name="more" />
       </button>
       {open && (
