@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useMemo } from "react";
+import { memo, useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
@@ -6,10 +6,49 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
 import { edit, useStore } from "../store";
+import { Icon } from "./icons";
+import { Mermaid } from "./Mermaid";
 
 const remarkPlugins = [remarkGfm, remarkMath];
 const rehypePlugins = [rehypeKatex, rehypeHighlight];
 const taskPattern = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])\]/;
+
+interface HastNode {
+  type: string;
+  value?: string;
+  tagName?: string;
+  properties?: { className?: unknown };
+  children?: HastNode[];
+}
+
+const textOf = (n: HastNode): string => n.value ?? n.children?.map(textOf).join("") ?? "";
+
+function CodeBlock({ node, children }: { node?: HastNode; children?: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  const code = node?.children?.find((c) => c.tagName === "code");
+  const classes = ([] as unknown[]).concat(code?.properties?.className ?? []).map(String);
+  const lang = classes.find((c) => c.startsWith("language-"))?.slice(9) ?? "";
+  const text = code ? textOf(code) : "";
+  if (lang === "mermaid") return <Mermaid code={text} />;
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(text.replace(/\n$/, ""));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
+  return (
+    <div className="codeblock">
+      <div className="code-tools">
+        {lang && <span className="code-lang">{lang}</span>}
+        <button className="iconbtn" aria-label={copied ? "Copied" : "Copy code"} title={copied ? "Copied" : "Copy code"} onClick={copy}>
+          <Icon name={copied ? "check" : "copy"} />
+        </button>
+      </div>
+      <pre>{children}</pre>
+    </div>
+  );
+}
 
 function toggleTask(offset: number) {
   const body = useStore.getState().note?.body ?? "";
@@ -25,6 +64,7 @@ export const Preview = memo(function Preview({ body, readOnly }: { body: string;
   const components = useMemo<Components>(
     () => ({
       input: () => null,
+      pre: ({ node, children }) => <CodeBlock node={node as HastNode | undefined}>{children}</CodeBlock>,
       a: ({ node: _n, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
       li: ({ node, className, children, ...props }) => {
         const offset = node?.position?.start.offset;

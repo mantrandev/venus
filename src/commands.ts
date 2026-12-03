@@ -53,7 +53,7 @@ const state = useStore.getState;
 
 function focus(selector: string) {
   const el = document.querySelector<HTMLElement>(selector);
-  if (!el || !el.offsetParent) return false;
+  if (!el || !el.offsetParent || getComputedStyle(el).visibility === "hidden") return false;
   el.focus();
   return true;
 }

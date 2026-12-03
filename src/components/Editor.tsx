@@ -1,8 +1,8 @@
-import { Fragment } from "react";
 import { keyFor } from "../keymap";
-import { edit, setViewMode, togglePin, useStore, type ViewMode } from "../store";
+import { edit, setPalette, setViewMode, toggleDistractionFree, togglePin, useStore, type ViewMode } from "../store";
 import type { Notebook } from "../types";
 import { Icon, type IconName } from "./icons";
+import { NoteMenu } from "./NoteMenu";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { Preview } from "./Preview";
 import { StatusBar } from "./StatusBar";
@@ -24,11 +24,20 @@ export function Editor() {
   const note = useStore((s) => s.note);
   const viewMode = useStore((s) => s.viewMode);
   const notebooks = useStore((s) => s.notebooks);
+  const full = useStore((s) => s.distractionFree);
+  const fullLabel = full ? "Show sidebar and list" : "Hide sidebar and list";
+  const fullBtn = (
+    <button className="iconbtn" aria-label={fullLabel} aria-pressed={full} title={`${fullLabel} (${keyFor("distraction-free")})`} onClick={toggleDistractionFree}>
+      <Icon name={full ? "collapse" : "expand"} />
+    </button>
+  );
 
   if (!note) {
     return (
       <main className="editor">
-        <div className="ed-head" data-tauri-drag-region />
+        <div className="ed-head" data-tauri-drag-region>
+          {fullBtn}
+        </div>
         <p className="empty center">No note selected</p>
       </main>
     );
@@ -41,14 +50,11 @@ export function Editor() {
   return (
     <main className="editor">
       <div className="ed-head" data-tauri-drag-region>
-        <span className="crumb">
-          {crumb.map((c, i) => (
-            <Fragment key={i}>
-              {i > 0 && <span>›</span>}
-              {c}
-            </Fragment>
-          ))}
-        </span>
+        {fullBtn}
+        <button className="crumb" aria-label="Move to notebook" title={`${crumb.join(" › ")}. Move to notebook (${keyFor("move-to-notebook")})`} disabled={trashed} onClick={() => setPalette("move")}>
+          <Icon name="folder" />
+          <span className="label">{crumb[crumb.length - 1]}</span>
+        </button>
         <StatusMenu status={note.status} disabled={trashed} />
         <div className="seg" role="group" aria-label="View mode" title={`Preview ${keyFor("toggle-preview")}, side by side ${keyFor("toggle-split")}`}>
           {modes.map(([mode, label, icon]) => (
@@ -67,6 +73,7 @@ export function Editor() {
         >
           <Icon name="star" />
         </button>
+        <NoteMenu pinned={note.pinned} disabled={trashed} />
       </div>
       <input
         id="note-title"

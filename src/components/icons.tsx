@@ -39,6 +39,22 @@ const paths: Record<string, ReactNode> = {
       <path d="M11.8 2.4l1.8 1.8L8.5 9.3l-2.2.4.4-2.2z" />
     </>
   ),
+  expand: <path d="M9.5 3H13v3.5M13 3L9 7M6.5 13H3V9.5M3 13l4-4" />,
+  collapse: <path d="M13 6.5H9.5V3M9.5 6.5L13 3M3 9.5h3.5V13M6.5 9.5L3 13" />,
+  copy: (
+    <>
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+      <path d="M10.5 5.5V4A1.5 1.5 0 009 2.5H4A1.5 1.5 0 002.5 4v5A1.5 1.5 0 004 10.5h1.5" />
+    </>
+  ),
+  check: <path d="M3 8.5l3.2 3.2L13 4.5" />,
+  more: (
+    <>
+      <circle cx="8" cy="3.5" r="0.6" />
+      <circle cx="8" cy="8" r="0.6" />
+      <circle cx="8" cy="12.5" r="0.6" />
+    </>
+  ),
   sort: <path d="M5 3v10M5 13l-2.2-2.2M5 13l2.2-2.2M11 13V3M11 3L8.8 5.2M11 3l2.2 2.2" />,
   split: (
     <>
