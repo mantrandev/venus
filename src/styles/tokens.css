@@ -1,6 +1,6 @@
 :root {
   --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
 
   --text-xs: 11px;
   --text-s: 12px;
@@ -9,7 +9,7 @@
   --text-xl: 17px;
   --text-2xl: 21px;
   --text-title: 26px;
-  --editor-font: 12.5px;
+  --editor-font: 13px;
 
   --space-1: 2px;
   --space-2: 4px;

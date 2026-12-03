@@ -56,7 +56,7 @@ export const useStore = create<State>(() => ({
   palette: null,
   sidebarHidden: false,
   distractionFree: false,
-  fontSize: 12.5,
+  fontSize: 13,
   collapsed: [],
   notebookDraft: null,
 }));

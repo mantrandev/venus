@@ -23,7 +23,7 @@ Live reference: open `docs/design/design-system.html` in a browser. It loads the
 
 | Group | Tokens | Notes |
 | --- | --- | --- |
-| Type | `--text-xs` 11, `-s` 12, `-m` 13, `-l` 15, `-xl` 17, `-2xl` 21, `-title` 26, `--editor-font` 12.5 | `--editor-font` is user adjustable |
+| Type | `--text-xs` 11, `-s` 12, `-m` 13, `-l` 15, `-xl` 17, `-2xl` 21, `-title` 26, `--editor-font` 13 | `--editor-font` is user adjustable |
 | Space | `--space-1` to `--space-10` | 2, 4, 6, 8, 12, 16, 20, 24, 32, 40 |
 | Control | `--control-xs` 24, `-s` 28, `-m` 32 | Height, and width for square buttons |
 | Rows and bars | `--row-h` 30, `--palette-row-h` 36, `--foot-h` 44, `--bar-h` 52 | |

@@ -2,9 +2,10 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useShallow } from "zustand/react/shallow";
 import { keyFor } from "../keymap";
-import { deleteForever, newNote, openNote, restoreNote, trashNote, setQuery, setSort, toggleSidebar, useStore, type Sort, type SortDir } from "../store";
+import { deleteForever, newNote, openNote, restoreNote, setQuery, setSort, toggleSidebar, useStore, type Sort, type SortDir } from "../store";
 import type { NoteSummary } from "../types";
 import { Icon } from "./icons";
+import { NoteActions } from "./NoteMenu";
 import { Dot, statusLabel } from "./StatusMenu";
 
 function ago(ms: number) {
@@ -20,56 +21,7 @@ function ago(ms: number) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-type RowMenu = { x: number; y: number; note: NoteSummary };
-
-function NoteContextMenu({ menu, close }: { menu: RowMenu; close: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const trashed = menu.note.deletedAt !== null;
-
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("button")?.focus();
-    const away = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) close();
-    };
-    document.addEventListener("mousedown", away);
-    document.addEventListener("wheel", away);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("wheel", away);
-    };
-  }, [close]);
-
-  const items: [string, (id: string) => unknown][] = trashed
-    ? [
-        ["Restore", restoreNote],
-        ["Delete Forever", deleteForever],
-      ]
-    : [["Move to Trash", trashNote]];
-
-  return (
-    <div
-      ref={ref}
-      className="menu context-menu"
-      role="menu"
-      style={{ left: Math.min(menu.x, window.innerWidth - 190), top: Math.min(menu.y, window.innerHeight - 80) }}
-      onKeyDown={(e) => e.key === "Escape" && close()}
-    >
-      {items.map(([label, run]) => (
-        <button
-          key={label}
-          role="menuitem"
-          className="row"
-          onClick={() => {
-            close();
-            run(menu.note.id);
-          }}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
+type RowMenu = { x: number; y: number };
 
 const NoteItem = memo(function NoteItem({ note, on, onMenu }: { note: NoteSummary; on: boolean; onMenu: (menu: RowMenu) => void }) {
   const trashed = note.deletedAt !== null;
@@ -82,7 +34,7 @@ const NoteItem = memo(function NoteItem({ note, on, onMenu }: { note: NoteSummar
       onClick={() => openNote(note.id)}
       onContextMenu={(e) => {
         e.preventDefault();
-        onMenu({ x: e.clientX, y: e.clientY, note });
+        openNote(note.id).then(() => onMenu({ x: e.clientX, y: e.clientY }));
       }}
     >
       <h4>
@@ -223,7 +175,13 @@ export function NoteList() {
           </div>
         )}
       </div>
-      {menu && <NoteContextMenu menu={menu} close={closeMenu} />}
+      {menu && (
+        <NoteActions
+          className="menu context-menu"
+          close={closeMenu}
+          style={{ left: Math.min(menu.x, window.innerWidth - 236), top: Math.min(menu.y, window.innerHeight - 190) }}
+        />
+      )}
     </section>
   );
 }

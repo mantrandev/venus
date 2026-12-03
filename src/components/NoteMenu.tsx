@@ -1,35 +1,54 @@
 import { useEffect, useRef, useState } from "react";
 import { keyFor } from "../keymap";
-import { duplicateNote, setPalette, togglePin, trashCurrent, useStore } from "../store";
+import { deleteForever, duplicateNote, restoreNote, setPalette, togglePin, trashCurrent, useStore } from "../store";
 import { Icon } from "./icons";
+
+type Item = { label: string; run: () => unknown; keys?: string; danger?: boolean };
 
 function copyMarkdown() {
   const note = useStore.getState().note;
   if (note) navigator.clipboard.writeText(`# ${note.title}\n\n${note.body}`);
 }
 
-export function NoteMenu({ pinned, disabled }: { pinned: boolean; disabled: boolean }) {
-  const [open, setOpen] = useState(false);
+function groupsFor(id: string, pinned: boolean, trashed: boolean): Item[][] {
+  if (trashed) {
+    return [
+      [{ label: "Restore", run: () => restoreNote(id), keys: keyFor("restore-note") }],
+      [{ label: "Delete Forever", run: () => deleteForever(id), keys: keyFor("delete-forever"), danger: true }],
+    ];
+  }
+  return [
+    [
+      { label: "Move to Notebook…", run: () => setPalette("move"), keys: keyFor("move-to-notebook") },
+      { label: "Duplicate", run: duplicateNote, keys: keyFor("duplicate-note") },
+      { label: pinned ? "Unpin" : "Pin to Top", run: togglePin, keys: keyFor("pin") },
+    ],
+    [{ label: "Copy as Markdown", run: copyMarkdown }],
+    [{ label: "Move to Trash", run: trashCurrent, keys: keyFor("trash-note"), danger: true }],
+  ];
+}
+
+export function NoteActions({ close, style, className }: { close: (refocus: boolean) => void; style?: React.CSSProperties; className: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const note = useStore((s) => s.note);
 
   useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    const away = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) close(false);
     };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("wheel", away);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("wheel", away);
+    };
+  }, [close]);
 
-  useEffect(() => {
-    if (open) ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
-  }, [open]);
+  if (!note) return null;
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setOpen(false);
-      ref.current?.querySelector<HTMLElement>("button")?.focus();
-    }
+    if (e.key === "Escape") close(true);
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
     const items = [...(ref.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
@@ -37,42 +56,56 @@ export function NoteMenu({ pinned, disabled }: { pinned: boolean; disabled: bool
     items[(i + items.length) % items.length]?.focus();
   };
 
-  const groups: [string, () => unknown, string?][][] = [
-    [
-      ["Move to Notebook…", () => setPalette("move"), keyFor("move-to-notebook")],
-      ["Duplicate", duplicateNote],
-      [pinned ? "Unpin" : "Pin to Top", togglePin, keyFor("pin")],
-    ],
-    [["Copy as Markdown", copyMarkdown]],
-    [["Move to Trash", trashCurrent]],
-  ];
+  return (
+    <div ref={ref} className={className} role="menu" style={style} onKeyDown={onKeyDown}>
+      {groupsFor(note.id, note.pinned, note.deletedAt !== null).map((group, g) => (
+        <div className="menu-group" key={g}>
+          {group.map((item) => (
+            <button
+              key={item.label}
+              role="menuitem"
+              className={item.danger ? "row danger" : "row"}
+              onClick={() => {
+                close(false);
+                item.run();
+              }}
+            >
+              <span className="label">{item.label}</span>
+              {item.keys && <kbd>{item.keys}</kbd>}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function NoteMenu() {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="note-menu" ref={ref} onKeyDown={onKeyDown}>
-      <button className="iconbtn" aria-haspopup="menu" aria-expanded={open} aria-label="Note actions" title={`Note actions (${keyFor("note-menu")})`} disabled={disabled} onClick={() => setOpen(!open)}>
+    <div className="note-menu">
+      <button
+        ref={button}
+        className="iconbtn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Note actions"
+        title={`Note actions (${keyFor("note-menu")})`}
+        onMouseDown={(e) => open && e.stopPropagation()}
+        onClick={() => setOpen(!open)}
+      >
         <Icon name="more" />
       </button>
       {open && (
-        <div className="menu" role="menu">
-          {groups.map((group, g) => (
-            <div className="menu-group" key={g}>
-              {group.map(([label, run, keys]) => (
-                <button
-                  key={label}
-                  role="menuitem"
-                  className="row"
-                  onClick={() => {
-                    setOpen(false);
-                    run();
-                  }}
-                >
-                  <span className="label">{label}</span>
-                  {keys && <kbd>{keys}</kbd>}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
+        <NoteActions
+          className="menu"
+          close={(refocus) => {
+            setOpen(false);
+            if (refocus) button.current?.focus();
+          }}
+        />
       )}
     </div>
   );

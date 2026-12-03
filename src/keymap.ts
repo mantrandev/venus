@@ -260,6 +260,7 @@ export function formatKey(spec: string, mac = isMac) {
 }
 
 export function keyFor(command: string, mac = isMac) {
-  const spec = bindings.find((b) => b.command === command && keysOf(b, mac).length)?.[mac ? "mac" : "other"][0];
+  const bound = bindings.filter((b) => b.command === command && keysOf(b, mac).length);
+  const spec = (bound.find((b) => b.scope === "global") ?? bound[0])?.[mac ? "mac" : "other"][0];
   return spec ? formatKey(spec, mac) : undefined;
 }
