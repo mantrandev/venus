@@ -131,10 +131,12 @@ input:focus-visible { outline: none; }
 .seg button.on { background: var(--bg-raised); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
 .title { text-overflow: ellipsis; padding: 28px var(--space-10) var(--space-4); font-size: var(--text-title); font-weight: 700; letter-spacing: -.01em; flex: none; width: 100%; color: var(--text); }
 .ed-tags { padding: 0 var(--space-10) 18px; display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; flex: none; min-height: 36px; }
-.ed-tags .tag { display: inline-flex; align-items: center; }
+.ed-tags .tag { display: inline-flex; align-items: center; max-width: 100%; overflow: hidden; }
 .ed-tags .tag.add { background: none; border: 1px dashed var(--border); color: var(--text-3); }
 .ed-tags .tag.add:hover { color: var(--text-2); }
-.tag-input { width: auto; background: var(--bg-hover); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+.tag-field { position: relative; display: inline-flex; max-width: 100%; min-width: 0; }
+.tag-field .menu { top: calc(100% + var(--space-2)); }
+.tag-input { width: auto; max-width: 100%; min-width: 0; background: var(--bg-hover); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
 .tag-x { display: none; margin: 0 -4px 0 var(--space-2); width: var(--icon-s); height: var(--icon-s); border-radius: 50%; line-height: 14px; text-align: center; font-size: var(--text-s); color: var(--text-3); }
 .tag-x:hover { color: var(--text); background: var(--bg-selected); }
 .ed-tags .tag:hover .tag-x, .ed-tags .tag:focus-within .tag-x { display: inline-block; }

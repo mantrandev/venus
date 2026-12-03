@@ -324,6 +324,13 @@ export const commands: Record<string, Command> = {
     },
   },
   "title-to-body": { run: () => focus(".cm-content") },
+  "title-to-tags": {
+    run: () => {
+      const add = document.querySelector<HTMLButtonElement>(".ed-tags .tag.add");
+      if (!add) return focus(".cm-content");
+      add.click();
+    },
+  },
   "body-to-title": { run: inEditor(bodyToTitle) },
 
   ...Object.fromEntries(

@@ -86,11 +86,15 @@ export const bindings: Binding[] = [
 
   ...statusKeys,
 
-  row("title-to-body", "title", ["Enter", "Down"]),
+  row("title-to-tags", "title", "Enter"),
+  row("title-to-body", "title", "Down"),
   row("body-to-title", "editor", "Up"),
   row("tag-add", "tags", ["Enter", ","]),
   row("tag-remove-last", "tags", "Backspace"),
   row("tag-leave", "tags", "Escape"),
+  row("tag-next", "tags", "Down"),
+  row("tag-prev", "tags", "Up"),
+  row("tag-to-body", "tags", "Tab"),
 
   row("bold", "editor", "Mod+B"),
   row("italic", "editor", "Mod+I"),
