@@ -31,6 +31,7 @@ import { EditorView } from "@codemirror/view";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { editorCommands } from "./editor/markdown-commands";
+import { tableCommands } from "./editor/table";
 import { bindings, isMac, ownedBy, resolve, type Scope } from "./keymap";
 import {
   changeFontSize,
@@ -214,6 +215,17 @@ const editorTitles: Record<string, string> = {
   redo: "Redo",
   "undo-selection": "Undo selection",
   "redo-selection": "Redo selection",
+  "table-insert-row": "Table: insert row",
+  "table-leave": "Table: leave table",
+  "table-align-left": "Table: align column left",
+  "table-align-right": "Table: align column right",
+  "table-align-center": "Table: align column center",
+  "table-align-none": "Table: remove column alignment",
+  "table-row-up": "Table: move row up",
+  "table-row-down": "Table: move row down",
+  "table-column-left": "Table: move column left",
+  "table-column-right": "Table: move column right",
+  "table-delete-column": "Table: delete column",
 };
 
 export const commands: Record<string, Command> = {
@@ -315,7 +327,7 @@ export const commands: Record<string, Command> = {
   "body-to-title": { run: inEditor(bodyToTitle) },
 
   ...Object.fromEntries(
-    Object.entries(editorCommands).map(([id, cmd]) => [id, { title: editorTitles[id], run: inEditor(cmd) }]),
+    Object.entries({ ...editorCommands, ...tableCommands }).map(([id, cmd]) => [id, { title: editorTitles[id], run: inEditor(cmd) }]),
   ),
   "delete-line": { title: "Delete line", run: inEditor(deleteLine) },
   "add-cursor-above": { title: "Add cursor above", run: inEditor(addCursorAbove) },
@@ -362,7 +374,7 @@ export const currentView = () => {
   return dom ? EditorView.findFromDOM(dom) : null;
 };
 
-const editorScoped = new Set(bindings.filter((b) => b.scope === "editor" || b.scope === "find").map((b) => b.command));
+const editorScoped = new Set(bindings.filter((b) => b.scope === "editor" || b.scope === "table" || b.scope === "find").map((b) => b.command));
 
 export function runCommand(id: string) {
   const view = currentView();
@@ -373,7 +385,10 @@ export function runCommand(id: string) {
 
 export function runEditorKey(view: EditorView, e: KeyboardEvent) {
   if (e.isComposing) return false;
-  const id = ownedBy(e, (e.target as Element).closest(".cm-search") ? "find" : "editor");
+  const scope = (e.target as Element).closest(".cm-search") ? "find" : "editor";
+  const table = scope === "editor" && ownedBy(e, "table");
+  if (table && commands[table].run(view) !== false) return true;
+  const id = ownedBy(e, scope);
   return !!id && commands[id]?.run(view) !== false;
 }
 

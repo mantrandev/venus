@@ -1,4 +1,4 @@
-export type Scope = "global" | "sidebar" | "list" | "search" | "title" | "tags" | "editor" | "find" | "palette";
+export type Scope = "global" | "sidebar" | "list" | "search" | "title" | "tags" | "editor" | "table" | "find" | "palette";
 
 export interface Binding {
   command: string;
@@ -150,6 +150,25 @@ export const bindings: Binding[] = [
   row("redo", "editor", ["Mod+Shift+Z", "Mod+Y"]),
   row("undo-selection", "editor", "Mod+Alt+U"),
   row("redo-selection", "editor", "Shift+Mod+U"),
+
+  row("table-next-cell", "table", "Tab"),
+  row("table-previous-cell", "table", "Shift+Tab"),
+  row("table-next-row", "table", "Enter"),
+  row("table-insert-row", "table", "Alt+Enter"),
+  row("table-leave", "table", "Mod+Enter"),
+  row("table-cell-left", "table", "Mod+Left"),
+  row("table-cell-right", "table", "Mod+Right"),
+  row("table-cell-up", "table", "Mod+Up"),
+  row("table-cell-down", "table", "Mod+Down"),
+  row("table-align-left", "table", "Mod+Alt+Left"),
+  row("table-align-right", "table", "Mod+Alt+Right"),
+  row("table-align-center", "table", "Mod+Alt+Up"),
+  row("table-align-none", "table", "Mod+Alt+Down"),
+  row("table-row-up", "table", "Mod+Alt+Shift+Up"),
+  row("table-row-down", "table", "Mod+Alt+Shift+Down"),
+  row("table-column-left", "table", "Mod+Alt+Shift+Left"),
+  row("table-column-right", "table", "Mod+Alt+Shift+Right"),
+  row("table-delete-column", "table", "Mod+Alt+Backspace"),
 
   row("find", "editor", "Mod+F"),
   row("replace", "editor", "Mod+Alt+F"),

@@ -116,6 +116,21 @@ describe("resolve", () => {
     expect(on(press("BracketRight", "Cmd", "]"), "editor", true, true)).toBe("indent");
   });
 
+  it("resolves table keys in the table scope and leaves the editor scope alone", () => {
+    expect(on(press("Tab"), "table", true, true)).toBe("table-next-cell");
+    expect(on(press("Tab"), "editor", true, true)).toBe("indent");
+    expect(on(press("Enter"), "table", true, true)).toBe("table-next-row");
+    expect(on(press("Enter"), "editor", true, true)).toBe("newline-continue");
+    expect(on(press("Enter", "Cmd"), "table", true, true)).toBe("table-leave");
+    expect(on(press("ArrowLeft", "Cmd"), "table", true, true)).toBe("table-cell-left");
+    expect(on(press("ArrowLeft", "Cmd"), "editor", true, true)).toBeUndefined();
+    expect(on(press("ArrowUp", "Cmd+Alt"), "table", true, true)).toBe("table-align-center");
+    expect(on(press("ArrowUp", "Cmd+Alt+Shift"), "table", true, true)).toBe("table-row-up");
+    expect(on(press("Backspace", "Cmd+Alt"), "table", true, true)).toBe("table-delete-column");
+    expect(on(press("ArrowLeft", "Ctrl+Alt"), "table", false, true)).toBe("table-align-left");
+    expect(on(press("ArrowLeft", "Ctrl+Alt"), "editor", false, true)).toBe("subword-left");
+  });
+
   it("gives palette keys priority while the palette is open", () => {
     expect(on(press("KeyN", "Ctrl"), "palette", false, true)).toBe("palette-next");
     expect(on(press("KeyN", "Ctrl"), "global", false)).toBe("new-note");
