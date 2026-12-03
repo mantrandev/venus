@@ -15,7 +15,7 @@
         "title": "Venus",
         "width": 1360,
         "height": 820,
-        "minWidth": 1040,
+        "minWidth": 1080,
         "minHeight": 560,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,

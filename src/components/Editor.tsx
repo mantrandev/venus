@@ -1,3 +1,4 @@
+import { runCommand } from "../commands";
 import { keyFor } from "../keymap";
 import { edit, setPalette, setViewMode, toggleDistractionFree, togglePin, useStore, type ViewMode } from "../store";
 import type { Notebook } from "../types";
@@ -89,6 +90,14 @@ export function Editor() {
       <div className={`panes ${viewMode}`}>
         {viewMode !== "preview" && <MarkdownEditor noteId={note.id} value={note.body} readOnly={trashed} />}
         {viewMode !== "edit" && <Preview body={note.body} readOnly={trashed} />}
+        {!trashed && !note.isTemplate && !note.body && viewMode !== "preview" && (
+          <p className="hint">
+            Just start typing, or
+            <button onClick={() => runCommand("choose-template")}>
+              Choose a template <kbd>{keyFor("choose-template")}</kbd>
+            </button>
+          </p>
+        )}
       </div>
       <StatusBar body={note.body} />
     </main>

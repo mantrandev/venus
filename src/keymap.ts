@@ -32,6 +32,7 @@ const statusKeys = ["status-none", "status-active", "status-hold", "status-compl
 export const bindings: Binding[] = [
   row("palette", "global", "Mod+K"),
   row("new-note", "global", "Mod+N"),
+  row("choose-template", "global", "Mod+T"),
   row("save", "global", "Mod+S"),
   row("fullscreen", "global", "Cmd+Ctrl+F", "F11"),
   row("font-bigger", "global", ["Mod+=", "Mod++"]),

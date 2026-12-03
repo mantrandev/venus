@@ -70,13 +70,15 @@ export function NoteList() {
     useShallow((s) => ({
       title: s.view.trashed
         ? "Trash"
-        : s.view.pinned
-          ? "Pinned"
-          : s.view.status
-            ? statusLabel[s.view.status]
-            : s.view.tag
-              ? `#${s.view.tag}`
-              : (s.notebooks.find((n) => n.id === s.view.notebookId)?.name ?? "All Notes"),
+        : s.view.template
+          ? "Templates"
+          : s.view.pinned
+            ? "Pinned"
+            : s.view.status
+              ? statusLabel[s.view.status]
+              : s.view.tag
+                ? `#${s.view.tag}`
+                : (s.notebooks.find((n) => n.id === s.view.notebookId)?.name ?? "All Notes"),
       notes: s.notes,
       query: s.query,
       sort: s.sort,

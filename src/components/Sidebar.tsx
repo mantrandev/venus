@@ -115,6 +115,7 @@ export function Sidebar() {
       <nav className="nav" aria-label="Filters">
         {item({}, <><Icon name="notes" />All Notes</>, counts?.all)}
         {item({ pinned: true }, <><Icon name="star" />Pinned</>, counts?.pinned)}
+        {item({ template: true }, <><Icon name="template" />Templates</>, counts?.templates)}
         <h6>
           Notebooks
           <button className="h6-btn" aria-label="New notebook" onClick={() => setDraft({ parentId: null })}>

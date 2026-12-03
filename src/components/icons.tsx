@@ -62,6 +62,12 @@ const paths: Record<string, ReactNode> = {
       <path d="M8 3v10" />
     </>
   ),
+  template: (
+    <>
+      <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" />
+      <path d="M2.5 6h11M6.5 6v7.5" />
+    </>
+  ),
   eye: (
     <>
       <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" />

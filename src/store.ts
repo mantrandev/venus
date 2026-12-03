@@ -7,7 +7,7 @@ export type ViewMode = "edit" | "split" | "preview";
 export type Sort = NonNullable<NoteFilter["sort"]>;
 export type SortDir = NonNullable<NoteFilter["sortDir"]>;
 export type Draft = { parentId: string | null } | { id: string } | null;
-export type View = Pick<NoteFilter, "notebookId" | "status" | "tag" | "pinned" | "trashed">;
+export type View = Pick<NoteFilter, "notebookId" | "status" | "tag" | "pinned" | "trashed" | "template">;
 
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const modes: ViewMode[] = ["edit", "split", "preview"];
@@ -29,7 +29,7 @@ interface State {
   theme: Theme;
   themeChosen: boolean;
   viewMode: ViewMode;
-  palette: null | "all" | "move";
+  palette: null | "all" | "move" | "template";
   sidebarHidden: boolean;
   distractionFree: boolean;
   fontSize: number;
@@ -200,8 +200,8 @@ export async function setSort(sort: Sort, sortDir: SortDir) {
 export async function newNote() {
   await flush();
   const { view } = get();
-  const note = await api.createNote(view.notebookId);
-  if (!view.notebookId) set({ view: {} });
+  const note = await api.createNote(view.notebookId, view.template);
+  if (!view.notebookId && !view.template) set({ view: {} });
   set({ query: "", note, saveState: "saved", cursor: { line: 1, col: 1 } });
   visit(note.id);
   await Promise.all([refreshSide(), loadNotes()]);
@@ -240,6 +240,22 @@ export async function duplicateNote() {
   await api.updateNote(copy.id, { title: note.title, body: note.body, status: note.status, tags: note.tags });
   await Promise.all([refreshSide(), loadNotes()]);
   await openNote(copy.id);
+}
+
+export async function applyTemplate(id: string) {
+  await flush();
+  const { note, view } = get();
+  const template = await api.getNote(id);
+  const patch = { body: template.body, tags: template.tags, status: template.status };
+  if (note && note.deletedAt === null && !note.isTemplate && !note.body) {
+    return editNow(note.title ? patch : { ...patch, title: template.title });
+  }
+  const created = await api.createNote(view.notebookId);
+  await api.updateNote(created.id, { ...patch, title: template.title });
+  if (!view.notebookId) set({ view: {} });
+  set({ query: "" });
+  await Promise.all([refreshSide(), loadNotes()]);
+  await openNote(created.id);
 }
 
 export function moveToNotebook(notebookId: string) {

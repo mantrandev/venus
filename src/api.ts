@@ -19,7 +19,7 @@ export const api = {
   deleteNotebook: (id: string) => call<void>("delete_notebook", { id }),
   listNotes: (filter: NoteFilter) => call<NoteSummary[]>("list_notes", { filter }),
   getNote: (id: string) => call<Note>("get_note", { id }),
-  createNote: (notebookId?: string) => call<Note>("create_note", { notebookId }),
+  createNote: (notebookId?: string, template?: boolean) => call<Note>("create_note", { notebookId, template }),
   updateNote: (id: string, patch: NotePatch) => call<Note>("update_note", { id, patch }),
   trashNote: (id: string) => call<void>("trash_note", { id }),
   restoreNote: (id: string) => call<void>("restore_note", { id }),
@@ -70,6 +70,7 @@ const notes: Note[] = (
   createdAt: t0 - ago * min,
   updatedAt: t0 - ago * min,
   deletedAt: null,
+  isTemplate: false,
 }));
 
 const settings = new Map<string, string>();
@@ -96,7 +97,7 @@ function find<T extends { id: string }>(rows: T[], id: string): T {
   return row;
 }
 
-const live = () => notes.filter((n) => n.deletedAt === null);
+const live = () => notes.filter((n) => n.deletedAt === null && !n.isTemplate);
 
 function summary({ body: _b, createdAt: _c, ...rest }: Note): NoteSummary {
   return rest;
@@ -129,6 +130,7 @@ const memory: Record<string, (a: any) => unknown> = {
     const rows = notes.filter(
       (n) =>
         (filter.trashed ? n.deletedAt !== null : n.deletedAt === null) &&
+        ((filter.trashed && filter.template === undefined) || n.isTemplate === !!filter.template) &&
         (!ids || (n.notebookId !== null && ids.includes(n.notebookId))) &&
         (!filter.status || n.status === filter.status) &&
         (!filter.tag || n.tags.includes(filter.tag)) &&
@@ -147,11 +149,11 @@ const memory: Record<string, (a: any) => unknown> = {
     return rows.map(summary);
   },
   get_note: ({ id }) => find(notes, id),
-  create_note: ({ notebookId }) => {
+  create_note: ({ notebookId, template }) => {
     const now = Date.now();
     const note: Note = {
       id: crypto.randomUUID(), notebookId: notebookId ?? null, title: "", body: "", snippet: "", status: "none",
-      pinned: false, tags: [], createdAt: now, updatedAt: now, deletedAt: null,
+      pinned: false, tags: [], createdAt: now, updatedAt: now, deletedAt: null, isTemplate: !!template,
     };
     notes.push(note);
     return note;
@@ -183,7 +185,9 @@ const memory: Record<string, (a: any) => unknown> = {
   get_counts: () => {
     const byStatus: Record<Status, number> = { none: 0, active: 0, on_hold: 0, completed: 0, dropped: 0 };
     for (const n of live()) byStatus[n.status]++;
-    return { all: live().length, pinned: live().filter((n) => n.pinned).length, trash: notes.length - live().length, byStatus };
+    const trash = notes.filter((n) => n.deletedAt !== null).length;
+    const templates = notes.filter((n) => n.deletedAt === null && n.isTemplate).length;
+    return { all: live().length, pinned: live().filter((n) => n.pinned).length, trash, templates, byStatus };
   },
   get_setting: ({ key }) => settings.get(key) ?? null,
   set_setting: ({ key, value }) => {

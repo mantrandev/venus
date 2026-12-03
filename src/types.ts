@@ -18,6 +18,7 @@ export interface NoteSummary {
   tags: string[];
   updatedAt: number;
   deletedAt: number | null;
+  isTemplate: boolean;
 }
 
 export interface Note extends NoteSummary {
@@ -31,6 +32,7 @@ export interface NoteFilter {
   tag?: string;
   pinned?: boolean;
   trashed?: boolean;
+  template?: boolean;
   query?: string;
   sort?: "updated" | "created" | "title";
   sortDir?: "asc" | "desc";
@@ -54,5 +56,6 @@ export interface Counts {
   all: number;
   pinned: number;
   trash: number;
+  templates: number;
   byStatus: Record<Status, number>;
 }

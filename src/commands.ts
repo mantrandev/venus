@@ -231,6 +231,10 @@ const editorTitles: Record<string, string> = {
 export const commands: Record<string, Command> = {
   palette: { run: () => setPalette(state().palette ? null : "all") },
   "new-note": { title: "New note", run: newNote },
+  "choose-template": {
+    title: "Choose template",
+    run: () => (state().view.template || state().view.trashed ? false : setPalette("template")),
+  },
   save: { title: "Save now", run: flush },
   fullscreen: { title: "Toggle full screen", run: toggleFullscreen },
   "font-bigger": { title: "Increase font size", run: () => changeFontSize(1) },

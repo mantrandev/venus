@@ -101,6 +101,7 @@ pub struct NoteSummary {
     pub tags: Vec<String>,
     pub updated_at: i64,
     pub deleted_at: Option<i64>,
+    pub is_template: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -120,6 +121,7 @@ pub struct NoteFilter {
     pub tag: Option<String>,
     pub pinned: Option<bool>,
     pub trashed: Option<bool>,
+    pub template: Option<bool>,
     pub query: Option<String>,
     pub sort: Option<Sort>,
     pub sort_dir: Option<SortDir>,
@@ -153,6 +155,7 @@ pub struct Counts {
     pub all: i64,
     pub pinned: i64,
     pub trash: i64,
+    pub templates: i64,
     pub by_status: HashMap<Status, i64>,
 }
 
@@ -199,6 +202,8 @@ CREATE TRIGGER notes_au AFTER UPDATE OF title, body ON notes BEGIN
 END;
 ";
 
+const SCHEMA_V2: &str = "ALTER TABLE notes ADD COLUMN is_template INTEGER NOT NULL DEFAULT 0;";
+
 const WELCOME_TITLE: &str = "Welcome to Venus";
 const WELCOME_BODY: &str = "Venus keeps your notes in Markdown on this computer.
 
@@ -220,7 +225,8 @@ const DESCENDANTS: &str =
 fn note_select(body: &str) -> String {
     format!(
         "SELECT n.id, n.notebook_id, n.title, {body}, n.status, n.pinned, n.created_at, n.updated_at, n.deleted_at,
-         (SELECT group_concat(t.name, char(31) ORDER BY t.name) FROM note_tags nt JOIN tags t ON t.id = nt.tag_id WHERE nt.note_id = n.id)
+         (SELECT group_concat(t.name, char(31) ORDER BY t.name) FROM note_tags nt JOIN tags t ON t.id = nt.tag_id WHERE nt.note_id = n.id),
+         n.is_template
          FROM notes n"
     )
 }
@@ -241,6 +247,7 @@ fn note_from_row(row: &Row) -> rusqlite::Result<Note> {
                 .unwrap_or_default(),
             updated_at: row.get(7)?,
             deleted_at: row.get(8)?,
+            is_template: row.get(10)?,
         },
         body,
         created_at: row.get(6)?,
@@ -327,12 +334,12 @@ fn new_id() -> String {
     Uuid::new_v4().to_string()
 }
 
-fn insert_note(tx: &Transaction, notebook_id: Option<&str>, title: &str, body: &str) -> Result<String> {
+fn insert_note(tx: &Transaction, notebook_id: Option<&str>, title: &str, body: &str, template: bool) -> Result<String> {
     let id = new_id();
     let t = now();
     tx.execute(
-        "INSERT INTO notes(id, notebook_id, title, body, status, pinned, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?6)",
-        params![id, notebook_id, title, body, Status::None, t],
+        "INSERT INTO notes(id, notebook_id, title, body, status, pinned, created_at, updated_at, is_template) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?6, ?7)",
+        params![id, notebook_id, title, body, Status::None, t, template],
     )?;
     Ok(id)
 }
@@ -370,12 +377,17 @@ impl Db {
         conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
         conn.execute_batch("PRAGMA foreign_keys = ON")?;
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version < 1 {
+        if version < 2 {
             let tx = conn.transaction()?;
-            tx.execute_batch(SCHEMA_V1)?;
-            let inbox = insert_notebook(&tx, "Inbox", None)?;
-            insert_note(&tx, Some(&inbox), WELCOME_TITLE, WELCOME_BODY)?;
-            tx.execute_batch("PRAGMA user_version = 1")?;
+            if version < 1 {
+                tx.execute_batch(SCHEMA_V1)?;
+            }
+            tx.execute_batch(SCHEMA_V2)?;
+            if version < 1 {
+                let inbox = insert_notebook(&tx, "Inbox", None)?;
+                insert_note(&tx, Some(&inbox), WELCOME_TITLE, WELCOME_BODY, false)?;
+            }
+            tx.execute_batch("PRAGMA user_version = 2")?;
             tx.commit()?;
         }
         Ok(Self { conn })
@@ -388,7 +400,7 @@ impl Db {
                UNION ALL SELECT tree.root, b.id FROM tree JOIN notebooks b ON b.parent_id = tree.id
              )
              SELECT b.id, b.name, b.parent_id, b.position,
-               (SELECT count(*) FROM tree JOIN notes n ON n.notebook_id = tree.id WHERE tree.root = b.id AND n.deleted_at IS NULL)
+               (SELECT count(*) FROM tree JOIN notes n ON n.notebook_id = tree.id WHERE tree.root = b.id AND n.deleted_at IS NULL AND NOT n.is_template)
              FROM notebooks b ORDER BY b.position, b.name",
         )?;
         let rows = stmt.query_map([], |r| {
@@ -456,6 +468,10 @@ impl Db {
         } else {
             "n.deleted_at IS NULL".to_string()
         });
+        if filter.trashed != Some(true) || filter.template.is_some() {
+            conds.push("n.is_template = ?".to_string());
+            args.push((filter.template.unwrap_or(false) as i64).into());
+        }
         if let Some(id) = &filter.notebook_id {
             conds.push(format!("n.notebook_id IN ({DESCENDANTS})"));
             args.push(id.clone().into());
@@ -500,9 +516,9 @@ impl Db {
             .ok_or(Error::NotFound("note"))
     }
 
-    pub fn create_note(&mut self, notebook_id: Option<&str>) -> Result<Note> {
+    pub fn create_note(&mut self, notebook_id: Option<&str>, template: bool) -> Result<Note> {
         let tx = self.conn.transaction()?;
-        let id = insert_note(&tx, notebook_id, "", "")?;
+        let id = insert_note(&tx, notebook_id, "", "", template)?;
         tx.commit()?;
         self.get_note(&id)
     }
@@ -575,7 +591,7 @@ impl Db {
         let mut stmt = self.conn.prepare(
             "SELECT t.name, count(*) FROM tags t
              JOIN note_tags nt ON nt.tag_id = t.id
-             JOIN notes n ON n.id = nt.note_id AND n.deleted_at IS NULL
+             JOIN notes n ON n.id = nt.note_id AND n.deleted_at IS NULL AND NOT n.is_template
              GROUP BY t.id ORDER BY t.name COLLATE NOCASE",
         )?;
         let rows = stmt.query_map([], |r| Ok(TagCount { name: r.get(0)?, count: r.get(1)? }))?;
@@ -583,23 +599,24 @@ impl Db {
     }
 
     pub fn get_counts(&self) -> Result<Counts> {
-        let (all, pinned, trash) = self.conn.query_row(
-            "SELECT count(*) FILTER (WHERE deleted_at IS NULL),
-                    count(*) FILTER (WHERE deleted_at IS NULL AND pinned),
-                    count(*) FILTER (WHERE deleted_at IS NOT NULL)
+        let (all, pinned, trash, templates) = self.conn.query_row(
+            "SELECT count(*) FILTER (WHERE deleted_at IS NULL AND NOT is_template),
+                    count(*) FILTER (WHERE deleted_at IS NULL AND NOT is_template AND pinned),
+                    count(*) FILTER (WHERE deleted_at IS NOT NULL),
+                    count(*) FILTER (WHERE deleted_at IS NULL AND is_template)
              FROM notes",
             [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )?;
         let mut by_status: HashMap<Status, i64> = Status::ALL.into_iter().map(|s| (s, 0)).collect();
         let mut stmt = self
             .conn
-            .prepare("SELECT status, count(*) FROM notes WHERE deleted_at IS NULL GROUP BY status")?;
+            .prepare("SELECT status, count(*) FROM notes WHERE deleted_at IS NULL AND NOT is_template GROUP BY status")?;
         for row in stmt.query_map([], |r| Ok((r.get::<_, Status>(0)?, r.get::<_, i64>(1)?)))? {
             let (status, count) = row?;
             by_status.insert(status, count);
         }
-        Ok(Counts { all, pinned, trash, by_status })
+        Ok(Counts { all, pinned, trash, templates, by_status })
     }
 
     pub fn get_setting(&self, key: &str) -> Result<Option<String>> {

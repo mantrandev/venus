@@ -6,7 +6,7 @@ const saveLabel = { saved: "Saved", saving: "Saving…", error: "Not saved" };
 export function StatusBar({ body }: { body: string }) {
   const cursor = useStore((s) => s.cursor);
   const saveState = useStore((s) => s.saveState);
-  const words = useMemo(() => body.match(/\S+/g)?.length ?? 0, [body]);
+  const words = useMemo(() => body.match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0, [body]);
   return (
     <div className="statusbar">
       <span>

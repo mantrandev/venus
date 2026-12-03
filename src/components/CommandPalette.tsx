@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { commands, runCommand } from "../commands";
 import { keyFor, ownedBy } from "../keymap";
-import { moveToNotebook, openFromPalette, setPalette, setView, useStore } from "../store";
+import { applyTemplate, moveToNotebook, openFromPalette, setPalette, setView, useStore } from "../store";
 import type { NoteSummary, Status } from "../types";
 import { Icon } from "./icons";
 import { Dot } from "./StatusMenu";
@@ -44,10 +44,14 @@ const titled = Object.entries(commands).flatMap(([id, c]) => (c.title ? [{ id, t
 
 export function CommandPalette() {
   const mode = useStore((s) => s.palette);
-  return mode ? <Palette key={mode} move={mode === "move"} /> : null;
+  return mode ? <Palette key={mode} mode={mode} /> : null;
 }
 
-function Palette({ move }: { move: boolean }) {
+const labels = { all: "Command palette", move: "Move to notebook", template: "Choose template" };
+
+function Palette({ mode }: { mode: keyof typeof labels }) {
+  const move = mode === "move";
+  const pick = mode === "template";
   const [input, setQuery] = useState("");
   const [all, setAll] = useState<NoteSummary[]>([]);
   const [active, setActive] = useState(0);
@@ -55,10 +59,10 @@ function Palette({ move }: { move: boolean }) {
   const tags = useStore((s) => s.tags);
 
   useEffect(() => {
-    if (!move) api.listNotes({}).then(setAll);
-  }, [move]);
+    if (!move) api.listNotes(pick ? { template: true } : {}).then(setAll);
+  }, [move, pick]);
 
-  const prefix = move ? "@" : /^[>@#]/.test(input) ? input[0] : "";
+  const prefix = move ? "@" : pick ? "" : /^[>@#]/.test(input) ? input[0] : "";
   const query = move ? input : input.slice(prefix.length);
 
   const notes: Item[] = useMemo(
@@ -66,16 +70,16 @@ function Palette({ move }: { move: boolean }) {
       prefix
         ? []
         : rank(all, (n) => n.title || "Untitled", query)
-            .slice(0, 6)
-            .map((n) => ({ key: n.id, label: n.title || "Untitled", status: n.status, run: () => openFromPalette(n.id) })),
-    [all, query, prefix],
+            .slice(0, pick ? undefined : 6)
+            .map((n) => ({ key: n.id, label: n.title || "Untitled", status: n.status, run: () => (pick ? applyTemplate(n.id) : openFromPalette(n.id)) })),
+    [all, query, prefix, pick],
   );
   const cmds: Item[] = useMemo(
     () =>
-      prefix && prefix !== ">"
+      pick || (prefix && prefix !== ">")
         ? []
         : rank(titled, (c) => c.title, query).map((c) => ({ key: c.id, label: c.title, keys: keyFor(c.id), run: () => runCommand(c.id) })),
-    [query, prefix],
+    [query, prefix, pick],
   );
   const books: Item[] = useMemo(
     () =>
@@ -123,13 +127,13 @@ function Palette({ move }: { move: boolean }) {
 
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && setPalette(null)}>
-      <div className="pal" role="dialog" aria-modal="true" aria-label={move ? "Move to notebook" : "Command palette"}>
+      <div className="pal" role="dialog" aria-modal="true" aria-label={labels[mode]}>
         <div className="pal-in">
           <Icon name="search" />
           <input
             autoFocus
-            aria-label={move ? "Move to notebook" : "Type a command or note title"}
-            placeholder={move ? "Move to notebook…" : "Type a command or note title"}
+            aria-label={move ? "Move to notebook" : pick ? "Choose template" : "Type a command or note title"}
+            placeholder={move ? "Move to notebook…" : pick ? "Choose template…" : "Type a command or note title"}
             spellCheck={false}
             value={input}
             onChange={(e) => {
@@ -149,7 +153,7 @@ function Palette({ move }: { move: boolean }) {
           />
         </div>
         <div className="pal-list" role="listbox" aria-label="Results">
-          {notes.length > 0 && <h6>Notes</h6>}
+          {notes.length > 0 && <h6>{pick ? "Templates" : "Notes"}</h6>}
           {notes.map(row)}
           {books.length > 0 && <h6>Notebooks</h6>}
           {books.map((b, i) => row(b, notes.length + i))}
@@ -157,13 +161,13 @@ function Palette({ move }: { move: boolean }) {
           {tagItems.map((t, i) => row(t, notes.length + books.length + i))}
           {cmds.length > 0 && <h6>Commands</h6>}
           {cmds.map((c, i) => row(c, notes.length + books.length + tagItems.length + i))}
-          {items.length === 0 && <p className="empty">No matches</p>}
+          {items.length === 0 && <p className="empty">{pick && !all.length ? "No templates yet. Create one in Templates." : "No matches"}</p>}
         </div>
         <div className="pal-foot">
           <span>↑↓ move</span>
-          <span>↵ {move ? "move note" : "open"}</span>
+          <span>↵ {move ? "move note" : pick ? "apply" : "open"}</span>
           <span>esc close</span>
-          {!move && <span className="sp">&gt; commands · @ notebooks · # tags</span>}
+          {mode === "all" && <span className="sp">&gt; commands · @ notebooks · # tags</span>}
         </div>
       </div>
     </div>

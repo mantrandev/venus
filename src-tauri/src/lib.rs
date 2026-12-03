@@ -41,8 +41,8 @@ async fn get_note(db: DbState<'_>, id: String) -> Result<Note, String> {
 }
 
 #[tauri::command]
-async fn create_note(db: DbState<'_>, notebook_id: Option<String>) -> Result<Note, String> {
-    with(db, |d| d.create_note(notebook_id.as_deref()))
+async fn create_note(db: DbState<'_>, notebook_id: Option<String>, template: Option<bool>) -> Result<Note, String> {
+    with(db, |d| d.create_note(notebook_id.as_deref(), template.unwrap_or(false)))
 }
 
 #[tauri::command]

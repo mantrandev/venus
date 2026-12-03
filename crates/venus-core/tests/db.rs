@@ -16,7 +16,7 @@ fn titles(notes: &[NoteSummary]) -> Vec<String> {
 }
 
 fn note(db: &mut Db, notebook: Option<&str>, title: &str, body: &str) -> String {
-    let id = db.create_note(notebook).unwrap().summary.id;
+    let id = db.create_note(notebook, false).unwrap().summary.id;
     db.update_note(
         &id,
         NotePatch { title: Some(title.into()), body: Some(body.into()), ..Default::default() },
@@ -54,7 +54,7 @@ fn seeds_inbox_and_welcome_note_once() {
 #[test]
 fn note_crud() {
     let mut db = db();
-    let n = db.create_note(None).unwrap();
+    let n = db.create_note(None, false).unwrap();
     assert_eq!(n.summary.title, "");
     assert_eq!(n.body, "");
     assert_eq!(n.summary.status, Status::None);
@@ -101,9 +101,9 @@ fn note_crud() {
 #[test]
 fn json_shapes_match_contract() {
     let mut db = db();
-    let n = db.create_note(None).unwrap();
+    let n = db.create_note(None, false).unwrap();
     let v = serde_json::to_value(&n).unwrap();
-    for key in ["id", "notebookId", "title", "snippet", "status", "pinned", "tags", "updatedAt", "deletedAt", "body", "createdAt"] {
+    for key in ["id", "notebookId", "title", "snippet", "status", "pinned", "tags", "updatedAt", "deletedAt", "isTemplate", "body", "createdAt"] {
         assert!(v.get(key).is_some(), "missing {key}");
     }
     let patch: NotePatch =
@@ -395,7 +395,7 @@ fn settings() {
 #[test]
 fn updated_at_bumps_only_on_content_changes() {
     let mut db = db();
-    let n = db.create_note(None).unwrap();
+    let n = db.create_note(None, false).unwrap();
     let id = n.summary.id.clone();
     let t0 = n.summary.updated_at;
 
@@ -434,4 +434,90 @@ fn snippet_is_limited_to_160_chars() {
     let s = db.get_note(&n).unwrap().summary.snippet;
     assert_eq!(s.chars().count(), 160);
     assert!(s.starts_with("quote let x = 1; éé"));
+}
+
+fn template(db: &mut Db, notebook: Option<&str>, title: &str, body: &str) -> String {
+    let id = db.create_note(notebook, true).unwrap().summary.id;
+    db.update_note(&id, NotePatch { title: Some(title.into()), body: Some(body.into()), ..Default::default() }).unwrap();
+    id
+}
+
+#[test]
+fn migrates_v1_database_in_place() {
+    let dir = std::env::temp_dir().join(format!("venus-migrate-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("venus.db");
+    let _ = std::fs::remove_file(&path);
+    let id = {
+        let mut db = Db::open(&path).unwrap();
+        note(&mut db, None, "Old note", "kept body")
+    };
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch("ALTER TABLE notes DROP COLUMN is_template; PRAGMA user_version = 1").unwrap();
+    }
+    let db = Db::open(&path).unwrap();
+    let version: i64 = rusqlite::Connection::open(&path).unwrap().query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+    assert_eq!(version, 2);
+    let notes = db.list_notes(&NoteFilter::default()).unwrap();
+    assert_eq!(notes.len(), 2);
+    assert!(notes.iter().all(|n| !n.is_template));
+    let n = db.get_note(&id).unwrap();
+    assert_eq!(n.summary.title, "Old note");
+    assert_eq!(n.body, "kept body");
+    assert_eq!(db.list_notebooks().unwrap().len(), 1);
+    assert!(db.list_notes(&NoteFilter { template: Some(true), ..Default::default() }).unwrap().is_empty());
+    assert_eq!(ids(&search(&db, "kept")), vec![id]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn templates_are_kept_out_of_normal_views() {
+    let mut db = db();
+    for n in db.list_notes(&NoteFilter::default()).unwrap() {
+        db.delete_note_forever(&n.id).unwrap();
+    }
+    let book = db.create_notebook("Work", None).unwrap();
+    let n = note(&mut db, Some(&book.id), "Meeting", "agenda");
+    let t = template(&mut db, Some(&book.id), "Meeting template", "agenda");
+    db.update_note(&t, NotePatch { status: Some(Status::Active), pinned: Some(true), tags: Some(vec!["tpl".into()]), ..Default::default() })
+        .unwrap();
+    assert!(db.get_note(&t).unwrap().summary.is_template);
+    assert!(!db.get_note(&n).unwrap().summary.is_template);
+
+    let list = |f: NoteFilter| ids(&db.list_notes(&f).unwrap());
+    assert_eq!(list(NoteFilter::default()), vec![n.clone()]);
+    assert_eq!(list(NoteFilter { notebook_id: Some(book.id.clone()), ..Default::default() }), vec![n.clone()]);
+    assert!(list(NoteFilter { status: Some(Status::Active), ..Default::default() }).is_empty());
+    assert!(list(NoteFilter { pinned: Some(true), ..Default::default() }).is_empty());
+    assert!(list(NoteFilter { tag: Some("tpl".into()), ..Default::default() }).is_empty());
+    assert_eq!(ids(&search(&db, "agenda")), vec![n.clone()]);
+
+    assert_eq!(list(NoteFilter { template: Some(true), ..Default::default() }), vec![t.clone()]);
+    assert_eq!(list(NoteFilter { template: Some(true), query: Some("agenda".into()), ..Default::default() }), vec![t.clone()]);
+
+    let counts = db.get_counts().unwrap();
+    assert_eq!(counts.all, 1);
+    assert_eq!(counts.pinned, 0);
+    assert_eq!(counts.templates, 1);
+    assert_eq!(counts.by_status[&Status::Active], 0);
+    assert_eq!(counts.by_status[&Status::None], 1);
+    assert_eq!(db.list_notebooks().unwrap().iter().find(|b| b.id == book.id).unwrap().note_count, 1);
+    assert!(db.list_tags().unwrap().is_empty());
+}
+
+#[test]
+fn templates_trash_restore_and_delete() {
+    let mut db = db();
+    let t = template(&mut db, None, "T", "");
+    db.trash_note(&t).unwrap();
+    assert_eq!(db.get_counts().unwrap().templates, 0);
+    assert_eq!(db.get_counts().unwrap().trash, 1);
+    assert!(db.list_notes(&NoteFilter { template: Some(true), ..Default::default() }).unwrap().is_empty());
+    assert_eq!(ids(&db.list_notes(&NoteFilter { trashed: Some(true), ..Default::default() }).unwrap()), vec![t.clone()]);
+    db.restore_note(&t).unwrap();
+    assert_eq!(ids(&db.list_notes(&NoteFilter { template: Some(true), ..Default::default() }).unwrap()), vec![t.clone()]);
+    db.trash_note(&t).unwrap();
+    db.delete_note_forever(&t).unwrap();
+    assert!(db.list_notes(&NoteFilter { trashed: Some(true), ..Default::default() }).unwrap().is_empty());
 }

@@ -28,13 +28,13 @@ const theme = EditorView.theme({
     boxShadow: "inset 1px 0 0 var(--border), inset -1px 0 0 var(--border)",
   },
   ".cm-codeblock-begin": {
-    paddingTop: "var(--space-2)",
+    paddingTop: "var(--space-4)",
     borderTopLeftRadius: "var(--radius-m)",
     borderTopRightRadius: "var(--radius-m)",
     boxShadow: "inset 1px 0 0 var(--border), inset -1px 0 0 var(--border), inset 0 1px 0 var(--border)",
   },
   ".cm-codeblock-end": {
-    paddingBottom: "var(--space-2)",
+    paddingBottom: "var(--space-3)",
     borderBottomLeftRadius: "var(--radius-m)",
     borderBottomRightRadius: "var(--radius-m)",
     boxShadow: "inset 1px 0 0 var(--border), inset -1px 0 0 var(--border), inset 0 -1px 0 var(--border)",
@@ -42,8 +42,8 @@ const theme = EditorView.theme({
   ".cm-codeblock-begin.cm-codeblock-end": { boxShadow: "inset 0 0 0 1px var(--border)" },
   ".cm-codeblock-copy": {
     position: "absolute",
-    top: "var(--space-2)",
-    right: "var(--space-2)",
+    top: "var(--space-3)",
+    right: "var(--space-3)",
     width: "var(--control-xs)",
     height: "var(--control-xs)",
     display: "grid",
