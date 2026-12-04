@@ -17,6 +17,10 @@ useStore.subscribe(applyTheme);
 installShortcuts();
 window.addEventListener("blur", () => void flush());
 window.addEventListener("beforeunload", () => void flush());
+document.addEventListener("contextmenu", (e) => {
+  const editable = (e.target as HTMLElement).closest?.("input, textarea, [contenteditable=true]");
+  if (!editable && !window.getSelection()?.toString()) e.preventDefault();
+});
 init();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
