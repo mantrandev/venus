@@ -53,7 +53,7 @@ export function Editor() {
   return (
     <main className="editor">
       <div className="ed-head" data-tauri-drag-region>
-        <div className="ed-nav">
+        <div className="ed-nav" data-tauri-drag-region>
           {fullBtn}
           <button className="iconbtn" aria-label="Back" disabled={!canBack} title={`Back (${keyFor("back")})`} onClick={() => runCommand("back")}>
             <Icon name="back" />
@@ -69,7 +69,7 @@ export function Editor() {
             </button>
           ))}
         </div>
-        <div className="ed-actions">
+        <div className="ed-actions" data-tauri-drag-region>
           {saveState === "error" && (
             <span className="save-error" role="alert">
               Not saved
