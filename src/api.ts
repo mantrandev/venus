@@ -16,6 +16,8 @@ export const api = {
   listNotebooks: () => call<Notebook[]>("list_notebooks"),
   createNotebook: (name: string, parentId?: string) => call<Notebook>("create_notebook", { name, parentId }),
   renameNotebook: (id: string, name: string) => call<Notebook>("rename_notebook", { id, name }),
+  setNotebookIcon: (id: string, icon: string | null) => call<Notebook>("set_notebook_icon", { id, icon }),
+  moveNotebook: (id: string, parentId: string | null) => call<Notebook>("move_notebook", { id, parentId }),
   deleteNotebook: (id: string) => call<void>("delete_notebook", { id }),
   listNotes: (filter: NoteFilter) => call<NoteSummary[]>("list_notes", { filter }),
   getNote: (id: string) => call<Note>("get_note", { id }),
@@ -41,7 +43,7 @@ const notebooks: NotebookRow[] = [
   ["dotfiles", "Dotfiles", "projects"],
   ["learning", "Learning", null],
   ["journal", "Journal", null],
-].map(([id, name, parentId], position) => ({ id: id!, name: name!, parentId, position }));
+].map(([id, name, parentId], position) => ({ id: id!, name: name!, parentId, position, icon: null }));
 
 const notes: Note[] = (
   [
@@ -110,13 +112,25 @@ const memory: Record<string, (a: any) => unknown> = {
       return { ...nb, noteCount: live().filter((n) => n.notebookId && ids.includes(n.notebookId)).length };
     }),
   create_notebook: ({ name, parentId }) => {
-    const nb = { id: crypto.randomUUID(), name, parentId: parentId ?? null, position: notebooks.length };
+    const nb = { id: crypto.randomUUID(), name, parentId: parentId ?? null, position: notebooks.length, icon: null };
     notebooks.push(nb);
     return { ...nb, noteCount: 0 };
   },
   rename_notebook: ({ id, name }) => {
     const nb = find(notebooks, id);
     nb.name = name;
+    return { ...nb, noteCount: 0 };
+  },
+  set_notebook_icon: ({ id, icon }) => {
+    const nb = find(notebooks, id);
+    nb.icon = icon;
+    return { ...nb, noteCount: 0 };
+  },
+  move_notebook: ({ id, parentId }) => {
+    if (parentId && descendants(id).includes(parentId)) throw new Error("cannot move a notebook into itself");
+    const nb = find(notebooks, id);
+    nb.parentId = parentId;
+    nb.position = notebooks.length;
     return { ...nb, noteCount: 0 };
   },
   delete_notebook: ({ id }) => {

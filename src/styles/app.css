@@ -128,6 +128,11 @@ input:focus-visible { outline: none; }
 .note-menu .menu, .context-menu { width: 228px; }
 .note-menu .menu { left: auto; right: 0; top: calc(var(--control-m) + var(--space-2)); }
 .context-menu { position: fixed; }
+.context-menu.icon-picker { width: auto; }
+.icon-grid { display: grid; grid-template-columns: repeat(7, var(--control-s)); gap: var(--space-1); }
+.icon-cell { width: var(--control-s); height: var(--control-s); border-radius: var(--radius-s); display: grid; place-items: center; color: var(--text-2); }
+.icon-cell:hover, .icon-cell:focus-visible { outline: none; background: var(--bg-hover); color: var(--text); }
+.icon-cell.on { background: var(--bg-selected); color: var(--accent); }
 .menu-group + .menu-group { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
 .menu kbd { margin-left: auto; font-family: inherit; font-size: var(--text-s); color: var(--text-3); }
 .crumb .label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }

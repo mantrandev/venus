@@ -5,6 +5,7 @@ export interface Notebook {
   name: string;
   parentId: string | null;
   position: number;
+  icon: string | null;
   noteCount: number;
 }
 

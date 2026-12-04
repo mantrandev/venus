@@ -2,7 +2,7 @@ import { runCommand } from "../commands";
 import { keyFor } from "../keymap";
 import { edit, setPalette, setViewMode, toggleDistractionFree, useStore, type ViewMode } from "../store";
 import type { Notebook } from "../types";
-import { Icon, type IconName } from "./icons";
+import { Icon, notebookIcon, type IconName } from "./icons";
 import { NoteMenu } from "./NoteMenu";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { Preview } from "./Preview";
@@ -90,7 +90,7 @@ export function Editor() {
       />
       <div className="ed-meta">
         <button className="crumb" aria-label="Move to notebook" title={`${crumb.join(" › ")}. Move to notebook (${keyFor("move-to-notebook")})`} disabled={trashed} onClick={() => setPalette("move")}>
-          <Icon name="folder" />
+          <Icon name={notebookIcon(notebooks.find((n) => n.id === note.notebookId))} />
           <span className="label">{crumb[crumb.length - 1]}</span>
         </button>
         <StatusMenu status={note.status} disabled={trashed} />

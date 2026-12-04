@@ -6,6 +6,7 @@ import {
   renameNotebook,
   setCollapsed,
   setNotebookDraft as setDraft,
+  setNotebookPopup,
   setView,
   toggleTheme,
   useStore,
@@ -13,10 +14,11 @@ import {
   type View,
 } from "../store";
 import type { Notebook } from "../types";
-import { Icon } from "./icons";
+import { Icon, notebookIcon } from "./icons";
+import { NotebookPopup } from "./NotebookMenu";
 import { Dot, statusLabel, statuses } from "./StatusMenu";
 
-const indent = (depth: number) => (depth === 0 ? undefined : { paddingLeft: 26 + (depth - 1) * 14 });
+const indent = (depth: number) => (depth === 0 ? undefined : { paddingLeft: 8 + depth * 16 });
 
 function NameInput({ depth, initial, onDone }: { depth: number; initial: string; onDone: (name: string | null) => void }) {
   const done = useRef(false);
@@ -28,7 +30,7 @@ function NameInput({ depth, initial, onDone }: { depth: number; initial: string;
   return (
     <input
       className="row row-input"
-      style={indent(depth) ?? { paddingLeft: 31 }}
+      style={{ paddingLeft: 32 + depth * 16 }}
       autoFocus
       aria-label="Notebook name"
       placeholder="Notebook name"
@@ -153,6 +155,7 @@ export function Sidebar() {
         </button>
         <span className="sync">Local</span>
       </div>
+      <NotebookPopup />
     </aside>
   );
 }
@@ -182,8 +185,12 @@ function NotebookRow({
         tabIndex={on ? 0 : -1}
         onClick={() => setView({ notebookId: nb.id })}
         onDoubleClick={() => setDraft({ id: nb.id })}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setNotebookPopup({ id: nb.id, x: e.clientX, y: e.clientY, kind: "menu" });
+        }}
       >
-        {depth === 0 && <Icon name="folder" />}
+        <Icon name={notebookIcon(nb)} />
         <span className="label">{nb.name}</span>
         {collapsed !== undefined && (
           <Icon

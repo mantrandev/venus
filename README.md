@@ -7,7 +7,7 @@ Built with Tauri 2, React 19, TypeScript and CodeMirror 6. The data layer is a p
 ## What it does
 
 - Three panes: sidebar, note list, editor.
-- Nested notebooks with note counts.
+- Nested notebooks with note counts and icons. Right-click a notebook to add a sub notebook, rename, change icon, move or delete it.
 - Notes with a title, Markdown body, tags, pin and status (`active`, `on hold`, `completed`, `dropped`).
 - Full-text search as you type. Prefix match, diacritics ignored.
 - Edit, split and preview modes. Preview renders GFM tables, task lists, code highlight and KaTeX math.

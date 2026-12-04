@@ -13,6 +13,8 @@ pub enum Error {
     Sqlite(#[from] rusqlite::Error),
     #[error("{0} not found")]
     NotFound(&'static str),
+    #[error("{0}")]
+    Invalid(&'static str),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -86,6 +88,7 @@ pub struct Notebook {
     pub name: String,
     pub parent_id: Option<String>,
     pub position: i64,
+    pub icon: Option<String>,
     pub note_count: i64,
 }
 
@@ -203,6 +206,8 @@ END;
 ";
 
 const SCHEMA_V2: &str = "ALTER TABLE notes ADD COLUMN is_template INTEGER NOT NULL DEFAULT 0;";
+
+const SCHEMA_V3: &str = "ALTER TABLE notebooks ADD COLUMN icon TEXT;";
 
 const WELCOME_TITLE: &str = "Welcome to Venus";
 const WELCOME_BODY: &str = "Venus keeps your notes in Markdown on this computer.
@@ -377,17 +382,20 @@ impl Db {
         conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
         conn.execute_batch("PRAGMA foreign_keys = ON")?;
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version < 2 {
+        if version < 3 {
             let tx = conn.transaction()?;
             if version < 1 {
                 tx.execute_batch(SCHEMA_V1)?;
             }
-            tx.execute_batch(SCHEMA_V2)?;
+            if version < 2 {
+                tx.execute_batch(SCHEMA_V2)?;
+            }
+            tx.execute_batch(SCHEMA_V3)?;
             if version < 1 {
                 let inbox = insert_notebook(&tx, "Inbox", None)?;
                 insert_note(&tx, Some(&inbox), WELCOME_TITLE, WELCOME_BODY, false)?;
             }
-            tx.execute_batch("PRAGMA user_version = 2")?;
+            tx.execute_batch("PRAGMA user_version = 3")?;
             tx.commit()?;
         }
         Ok(Self { conn })
@@ -399,7 +407,7 @@ impl Db {
                SELECT id, id FROM notebooks
                UNION ALL SELECT tree.root, b.id FROM tree JOIN notebooks b ON b.parent_id = tree.id
              )
-             SELECT b.id, b.name, b.parent_id, b.position,
+             SELECT b.id, b.name, b.parent_id, b.position, b.icon,
                (SELECT count(*) FROM tree JOIN notes n ON n.notebook_id = tree.id WHERE tree.root = b.id AND n.deleted_at IS NULL AND NOT n.is_template)
              FROM notebooks b ORDER BY b.position, b.name",
         )?;
@@ -409,7 +417,8 @@ impl Db {
                 name: r.get(1)?,
                 parent_id: r.get(2)?,
                 position: r.get(3)?,
-                note_count: r.get(4)?,
+                icon: r.get(4)?,
+                note_count: r.get(5)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -437,6 +446,43 @@ impl Db {
         if n == 0 {
             return Err(Error::NotFound("notebook"));
         }
+        self.notebook(id)
+    }
+
+    pub fn set_notebook_icon(&mut self, id: &str, icon: Option<&str>) -> Result<Notebook> {
+        let n = self.conn.execute(
+            "UPDATE notebooks SET icon = ?1, updated_at = ?2 WHERE id = ?3",
+            params![icon, now(), id],
+        )?;
+        if n == 0 {
+            return Err(Error::NotFound("notebook"));
+        }
+        self.notebook(id)
+    }
+
+    pub fn move_notebook(&mut self, id: &str, parent_id: Option<&str>) -> Result<Notebook> {
+        let tx = self.conn.transaction()?;
+        if let Some(parent) = parent_id {
+            let inside: bool = tx.query_row(
+                &format!("SELECT ?1 IN ({DESCENDANTS})"),
+                params![parent, id],
+                |r| r.get(0),
+            )?;
+            if inside {
+                return Err(Error::Invalid("cannot move a notebook into itself"));
+            }
+        }
+        let n = tx.execute(
+            "UPDATE notebooks SET parent_id = ?1,
+               position = (SELECT coalesce(max(position) + 1, 0) FROM notebooks WHERE parent_id IS ?1 AND id != ?3),
+               updated_at = ?2
+             WHERE id = ?3",
+            params![parent_id, now(), id],
+        )?;
+        if n == 0 {
+            return Err(Error::NotFound("notebook"));
+        }
+        tx.commit()?;
         self.notebook(id)
     }
 

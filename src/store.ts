@@ -7,6 +7,7 @@ export type ViewMode = "edit" | "split" | "preview";
 export type Sort = NonNullable<NoteFilter["sort"]>;
 export type SortDir = NonNullable<NoteFilter["sortDir"]>;
 export type Draft = { parentId: string | null } | { id: string } | null;
+export type NotebookPopup = { id: string; x: number; y: number; kind: "menu" | "icon" } | null;
 export type View = Pick<NoteFilter, "notebookId" | "status" | "tag" | "pinned" | "trashed" | "template">;
 
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
@@ -31,12 +32,14 @@ interface State {
   theme: Theme;
   themeChosen: boolean;
   viewMode: ViewMode;
-  palette: null | "all" | "move" | "template";
+  palette: null | "all" | "move" | "template" | "move-notebook";
   sidebarHidden: boolean;
   distractionFree: boolean;
   fontSize: number;
   collapsed: string[];
   notebookDraft: Draft;
+  notebookPopup: NotebookPopup;
+  movingNotebook: string | null;
 }
 
 export const useStore = create<State>(() => ({
@@ -63,6 +66,8 @@ export const useStore = create<State>(() => ({
   fontSize: 13,
   collapsed: [],
   notebookDraft: null,
+  notebookPopup: null,
+  movingNotebook: null,
 }));
 
 const set = useStore.setState;
@@ -337,6 +342,25 @@ export async function createNotebook(name: string, parentId?: string) {
 
 export async function renameNotebook(id: string, name: string) {
   await api.renameNotebook(id, name);
+  await refreshSide();
+}
+
+export function setNotebookPopup(notebookPopup: NotebookPopup) {
+  set({ notebookPopup });
+}
+
+export async function setNotebookIcon(id: string, icon: string | null) {
+  await api.setNotebookIcon(id, icon);
+  await refreshSide();
+}
+
+export function startMoveNotebook(id: string) {
+  set({ movingNotebook: id, palette: "move-notebook" });
+}
+
+export async function moveNotebook(id: string, parentId: string | null) {
+  await api.moveNotebook(id, parentId);
+  if (parentId) setCollapsed(parentId, false);
   await refreshSide();
 }
 

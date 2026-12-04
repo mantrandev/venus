@@ -46,11 +46,13 @@ import {
   restoreNote,
   setCollapsed,
   setNotebookDraft,
+  setNotebookPopup,
   setPalette,
   setQuery,
   setSort,
   setStatus,
   setView,
+  startMoveNotebook,
   toggleDistractionFree,
   togglePin,
   toggleSidebar,
@@ -98,6 +100,17 @@ function sidebarSelect(delta: number) {
 function withNotebook(f: (id: string) => unknown) {
   const id = focused()?.dataset.notebook;
   return id ? f(id) : false;
+}
+
+function withCurrentNotebook(f: (id: string) => unknown) {
+  const id = focused()?.dataset.notebook ?? state().view.notebookId;
+  return id ? f(id) : false;
+}
+
+function notebookIconPicker(id: string) {
+  const row = document.querySelector<HTMLElement>(`[data-notebook="${CSS.escape(id)}"]`);
+  const rect = row?.getBoundingClientRect();
+  setNotebookPopup({ id, x: rect ? rect.left + 4 : 80, y: rect ? rect.bottom + 2 : 80, kind: "icon" });
 }
 
 function inTrash(f: (id: string) => unknown) {
@@ -321,6 +334,8 @@ export const commands: Record<string, Command> = {
   "rename-notebook": { title: "Rename notebook", run: () => withNotebook((id) => setNotebookDraft({ id })) },
   "new-notebook": { title: "New notebook", run: () => setNotebookDraft({ parentId: null }) },
   "delete-notebook": { title: "Delete notebook", run: () => withNotebook(deleteNotebook) },
+  "notebook-icon": { title: "Change notebook icon", run: () => withCurrentNotebook(notebookIconPicker) },
+  "move-notebook": { title: "Move notebook", run: () => withCurrentNotebook(startMoveNotebook) },
   "leave-search": {
     run: () => {
       if (!focus(".items")) return false;

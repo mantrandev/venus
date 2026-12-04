@@ -76,9 +76,136 @@ const paths: Record<string, ReactNode> = {
       <circle cx="8" cy="8" r="2" />
     </>
   ),
+  book: (
+    <>
+      <path d="M3.5 12V3.5A1 1 0 014.5 2.5h8v8.5H5a1.5 1.5 0 00-1.5 1.5A1.5 1.5 0 005 14h7.5" />
+    </>
+  ),
+  inbox: (
+    <>
+      <path d="M2.5 9l1.8-5.5h7.4L13.5 9v4h-11z" />
+      <path d="M2.5 9H6l.7 1.5h2.6L10 9h3.5" />
+    </>
+  ),
+  briefcase: (
+    <>
+      <rect x="2" y="5" width="12" height="8" rx="1.5" />
+      <path d="M6 5V3.5h4V5M2 9h12" />
+    </>
+  ),
+  cube: (
+    <>
+      <path d="M8 2l5.5 3v6L8 14l-5.5-3V5z" />
+      <path d="M2.5 5L8 8l5.5-3M8 8v6" />
+    </>
+  ),
+  journal: (
+    <>
+      <rect x="4" y="2.5" width="9" height="11" rx="1" />
+      <path d="M2.5 5h3M2.5 8h3M2.5 11h3M7.5 5.5h3" />
+    </>
+  ),
+  cap: (
+    <>
+      <path d="M1.5 6.5L8 3.5l6.5 3L8 9.5z" />
+      <path d="M4.5 8v3c0 1 1.6 2 3.5 2s3.5-1 3.5-2V8M14.5 6.5V10" />
+    </>
+  ),
+  rss: (
+    <>
+      <path d="M3 7.5A5.5 5.5 0 018.5 13M3 3.5a9.5 9.5 0 019.5 9.5" />
+      <circle cx="3.8" cy="12.2" r="0.6" />
+    </>
+  ),
+  bookmark: <path d="M4 2.5h8v11l-4-3-4 3z" />,
+  users: (
+    <>
+      <circle cx="6" cy="5.5" r="2.2" />
+      <path d="M2 13c0-2.2 1.8-3.8 4-3.8s4 1.6 4 3.8M10.5 3.4a2.2 2.2 0 010 4.2M12 9.5c1.3.5 2 1.8 2 3.5" />
+    </>
+  ),
+  library: (
+    <>
+      <path d="M3 2.5v11M6 2.5v11" />
+      <path d="M8.6 3.4l2.4-.7 3 10.6-2.4.7z" />
+    </>
+  ),
+  code: <path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9 3l-2 10" />,
+  bulb: (
+    <>
+      <path d="M6 12h4M6.5 14h3" />
+      <path d="M5.5 10c-1.2-.9-2-2.2-2-3.7a4.5 4.5 0 019 0c0 1.5-.8 2.8-2 3.7z" />
+    </>
+  ),
+  heart: <path d="M8 13.5C5 11.5 2 9.3 2 6.2A3 3 0 018 4.8a3 3 0 016 1.4c0 3.1-3 5.3-6 7.3z" />,
+  flag: <path d="M3.5 14V2.5M3.5 3h8.5l-2 3 2 3H3.5" />,
+  home: <path d="M2.5 7.5L8 3l5.5 4.5M4 6.5v7h3v-4h2v4h3v-7" />,
+  globe: (
+    <>
+      <circle cx="8" cy="8" r="5.8" />
+      <path d="M2.2 8h11.6M8 2.2c-3 3.3-3 8.3 0 11.6M8 2.2c3 3.3 3 8.3 0 11.6" />
+    </>
+  ),
+  music: (
+    <>
+      <path d="M6 12V3.5l7-1.5v8.5" />
+      <circle cx="4.5" cy="12" r="1.5" />
+      <circle cx="11.5" cy="10.5" r="1.5" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M2 5.5h3l1-1.5h4l1 1.5h3V13H2z" />
+      <circle cx="8" cy="9" r="2.3" />
+    </>
+  ),
+  flask: <path d="M6 2.5h4M6.5 2.5v4L3 13.5h10L9.5 6.5v-4M4.5 10.5h7" />,
+  calendar: (
+    <>
+      <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" />
+      <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" />
+    </>
+  ),
+  chart: <path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V7" />,
+  tag: (
+    <>
+      <path d="M2.5 2.5h5l6 6-5 5-6-6z" />
+      <circle cx="5.3" cy="5.3" r="0.8" />
+    </>
+  ),
+  archive: (
+    <>
+      <rect x="2" y="3" width="12" height="3" rx="0.8" />
+      <path d="M3 6v7.5h10V6M6.5 8.5h3" />
+    </>
+  ),
+  coffee: (
+    <>
+      <path d="M3 6h8v4a3 3 0 01-3 3H6a3 3 0 01-3-3z" />
+      <path d="M11 7h1.2a1.6 1.6 0 010 3.2H11M5.5 2.5V4M8 2.5V4" />
+    </>
+  ),
+  rocket: (
+    <>
+      <path d="M9.5 2.5c2 0 4 1 4 1s1 2 0 4.5L9 12.5 3.5 7z" />
+      <path d="M5.5 9L3 8.5 4.5 6M7 10.5l.5 2.5L10 11.5" />
+      <circle cx="10.3" cy="5.7" r="1" />
+    </>
+  ),
 };
 
 export type IconName = keyof typeof paths;
+
+export const notebookIcons: IconName[] = [
+  "folder", "book", "inbox", "briefcase", "cube", "journal", "cap",
+  "rss", "bookmark", "users", "library", "code", "bulb", "heart",
+  "star", "flag", "home", "globe", "music", "camera", "flask",
+  "calendar", "chart", "tag", "archive", "coffee", "rocket", "pencil",
+];
+
+export function notebookIcon(nb: { icon: string | null } | undefined): IconName {
+  return nb?.icon && notebookIcons.includes(nb.icon) ? nb.icon : "folder";
+}
 
 export function Icon({ name, ...props }: { name: IconName } & SVGProps<SVGSVGElement>) {
   return (

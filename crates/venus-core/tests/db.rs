@@ -237,6 +237,44 @@ fn notebook_filter_includes_descendants() {
 }
 
 #[test]
+fn notebook_icon_set_and_clear() {
+    let mut db = db();
+    let book = db.create_notebook("Work", None).unwrap();
+    assert_eq!(book.icon, None);
+    let set = db.set_notebook_icon(&book.id, Some("briefcase")).unwrap();
+    assert_eq!(set.icon.as_deref(), Some("briefcase"));
+    assert_eq!(db.list_notebooks().unwrap().iter().find(|b| b.id == book.id).unwrap().icon.as_deref(), Some("briefcase"));
+    assert_eq!(db.set_notebook_icon(&book.id, None).unwrap().icon, None);
+    assert!(matches!(db.set_notebook_icon("missing", Some("book")), Err(Error::NotFound(_))));
+}
+
+#[test]
+fn notebook_move_reparents_and_rejects_cycles() {
+    let mut db = db();
+    let root = db.create_notebook("Root", None).unwrap();
+    let child = db.create_notebook("Child", Some(&root.id)).unwrap();
+    let grand = db.create_notebook("Grand", Some(&child.id)).unwrap();
+    let other = db.create_notebook("Other", None).unwrap();
+    note(&mut db, Some(&grand.id), "g", "");
+
+    let moved = db.move_notebook(&child.id, Some(&other.id)).unwrap();
+    assert_eq!(moved.parent_id, Some(other.id.clone()));
+    assert_eq!(moved.position, 0);
+    let books = db.list_notebooks().unwrap();
+    let count = |id: &str| books.iter().find(|b| b.id == id).unwrap().note_count;
+    assert_eq!(count(&root.id), 0);
+    assert_eq!(count(&other.id), 1);
+
+    let top = db.move_notebook(&child.id, None).unwrap();
+    assert_eq!(top.parent_id, None);
+    assert_eq!(top.position, 3);
+
+    assert!(matches!(db.move_notebook(&child.id, Some(&grand.id)), Err(Error::Invalid(_))));
+    assert!(matches!(db.move_notebook(&child.id, Some(&child.id)), Err(Error::Invalid(_))));
+    assert!(matches!(db.move_notebook("missing", None), Err(Error::NotFound(_))));
+}
+
+#[test]
 fn notebook_delete_moves_notes_to_trash() {
     let mut db = db();
     let root = db.create_notebook("Root", None).unwrap();
@@ -454,11 +492,11 @@ fn migrates_v1_database_in_place() {
     };
     {
         let conn = rusqlite::Connection::open(&path).unwrap();
-        conn.execute_batch("ALTER TABLE notes DROP COLUMN is_template; PRAGMA user_version = 1").unwrap();
+        conn.execute_batch("ALTER TABLE notes DROP COLUMN is_template; ALTER TABLE notebooks DROP COLUMN icon; PRAGMA user_version = 1").unwrap();
     }
     let db = Db::open(&path).unwrap();
     let version: i64 = rusqlite::Connection::open(&path).unwrap().query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 2);
+    assert_eq!(version, 3);
     let notes = db.list_notes(&NoteFilter::default()).unwrap();
     assert_eq!(notes.len(), 2);
     assert!(notes.iter().all(|n| !n.is_template));
