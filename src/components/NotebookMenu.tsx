@@ -8,11 +8,52 @@ import {
   startMoveNotebook,
   useStore,
 } from "../store";
-import { Icon, notebookIcon, notebookIcons } from "./icons";
+import { Icon, notebookIcon, notebookIcons, type IconName } from "./icons";
 
 type Item = { label: string; run: () => unknown; keys?: string; danger?: boolean };
 
 const cols = 7;
+
+export function IconGrid({ current, onPick, onCancel }: { current: IconName; onPick: (icon: IconName) => void; onCancel: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
+  }, []);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      return onCancel();
+    }
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const all = [...(ref.current?.querySelectorAll<HTMLElement>(".icon-cell") ?? [])];
+    const i = all.indexOf(document.activeElement as HTMLElement);
+    all[Math.min(Math.max(i + step, 0), all.length - 1)]?.focus();
+  };
+
+  return (
+    <div ref={ref} className="icon-grid" onKeyDown={onKeyDown}>
+      {notebookIcons.map((icon) => (
+        <button
+          key={icon}
+          type="button"
+          role="menuitemradio"
+          aria-checked={icon === current}
+          aria-label={icon}
+          title={icon}
+          className={icon === current ? "icon-cell on" : "icon-cell"}
+          onClick={() => onPick(icon)}
+        >
+          <Icon name={icon} />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function close(id: string, refocus: boolean) {
   setNotebookPopup(null);
@@ -36,8 +77,7 @@ export function NotebookPopup() {
 
   useEffect(() => {
     if (!popup) return;
-    const selector = popup.kind === "icon" ? "[aria-checked=true]" : "[role=menuitem]";
-    ref.current?.querySelector<HTMLElement>(selector)?.focus();
+    if (popup.kind === "menu") ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
     const away = (e: Event) => {
       if (!ref.current?.contains(e.target as Node)) close(popup.id, false);
     };
@@ -51,54 +91,30 @@ export function NotebookPopup() {
 
   if (!popup || !nb) return null;
 
-  const items = () => [...(ref.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
-
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.stopPropagation();
       return close(nb.id, true);
     }
-    const step =
-      popup.kind === "icon"
-        ? { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key]
-        : { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    const all = items();
+    const all = [...(ref.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
     const i = all.indexOf(document.activeElement as HTMLElement);
     all[Math.min(Math.max(i + step, 0), all.length - 1)]?.focus();
   };
 
   if (popup.kind === "icon") {
-    const current = notebookIcon(nb);
-    const pick = (icon: string | null) => {
-      close(nb.id, true);
-      setNotebookIcon(nb.id, icon);
-    };
     return (
-      <div
-        ref={ref}
-        className="menu context-menu icon-picker"
-        role="menu"
-        aria-label={`Icon for ${nb.name}`}
-        style={pos}
-        onKeyDown={onKeyDown}
-      >
-        <div className="icon-grid">
-          {notebookIcons.map((icon) => (
-            <button
-              key={icon}
-              role="menuitemradio"
-              aria-checked={icon === current}
-              aria-label={icon}
-              title={icon}
-              className={icon === current ? "icon-cell on" : "icon-cell"}
-              onClick={() => pick(icon === "folder" ? null : icon)}
-            >
-              <Icon name={icon} />
-            </button>
-          ))}
-        </div>
+      <div ref={ref} className="menu context-menu icon-picker" role="menu" aria-label={`Icon for ${nb.name}`} style={pos}>
+        <IconGrid
+          current={notebookIcon(nb)}
+          onCancel={() => close(nb.id, true)}
+          onPick={(icon) => {
+            close(nb.id, true);
+            setNotebookIcon(nb.id, icon === "folder" ? null : icon);
+          }}
+        />
       </div>
     );
   }

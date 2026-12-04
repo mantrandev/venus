@@ -132,6 +132,15 @@ input:focus-visible { outline: none; }
 .icon-grid { display: grid; grid-template-columns: repeat(7, var(--control-s)); gap: var(--space-1); }
 .icon-cell { width: var(--control-s); height: var(--control-s); border-radius: var(--radius-s); display: grid; place-items: center; color: var(--text-2); }
 .icon-cell:hover, .icon-cell:focus-visible { outline: none; background: var(--bg-hover); color: var(--text); }
+.nb-icon { cursor: pointer; }
+.nb-icon:hover { color: var(--text); opacity: 1; }
+.name-edit { position: relative; }
+.name-edit input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: inherit; font: inherit; padding: 0; }
+.name-icon { width: 22px; height: 22px; margin: 0 -3px; flex: none; display: grid; place-items: center; border-radius: var(--radius-s); color: var(--text-2); }
+.name-icon:hover, .name-icon:focus-visible, .name-icon[aria-expanded=true] { outline: none; background: var(--bg-hover); color: var(--text); }
+.icon-pop { position: absolute; top: calc(100% + var(--space-2)); left: 0; z-index: 10; padding: var(--space-2); background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius-m); }
+.icon-pop .icon-grid { grid-template-columns: repeat(7, 1fr); }
+.icon-pop .icon-cell { width: 100%; height: var(--control-xs); }
 .icon-cell.on { background: var(--bg-selected); color: var(--accent); }
 .menu-group + .menu-group { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
 .menu kbd { margin-left: auto; font-family: inherit; font-size: var(--text-s); color: var(--text-3); }

@@ -335,8 +335,9 @@ export function setCollapsed(id: string, collapsed: boolean) {
   set((s) => ({ collapsed: collapsed ? [...new Set([...s.collapsed, id])] : s.collapsed.filter((x) => x !== id) }));
 }
 
-export async function createNotebook(name: string, parentId?: string) {
-  await api.createNotebook(name, parentId);
+export async function createNotebook(name: string, parentId?: string, icon?: string | null) {
+  const nb = await api.createNotebook(name, parentId);
+  if (icon) await api.setNotebookIcon(nb.id, icon);
   await refreshSide();
 }
 
