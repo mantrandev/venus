@@ -492,12 +492,14 @@ fn migrates_v1_database_in_place() {
     };
     {
         let conn = rusqlite::Connection::open(&path).unwrap();
-        conn.execute_batch("ALTER TABLE notes DROP COLUMN is_template; ALTER TABLE notebooks DROP COLUMN icon; PRAGMA user_version = 1").unwrap();
+        conn.execute_batch("ALTER TABLE notes DROP COLUMN is_template; ALTER TABLE notes DROP COLUMN position; ALTER TABLE notebooks DROP COLUMN icon; PRAGMA user_version = 1").unwrap();
     }
     let db = Db::open(&path).unwrap();
     let version: i64 = rusqlite::Connection::open(&path).unwrap().query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 3);
+    assert_eq!(version, 4);
     let notes = db.list_notes(&NoteFilter::default()).unwrap();
+    let manual = db.list_notes(&NoteFilter { sort: Some(Sort::Manual), ..Default::default() }).unwrap();
+    assert_eq!(ids(&manual), ids(&notes));
     assert_eq!(notes.len(), 2);
     assert!(notes.iter().all(|n| !n.is_template));
     let n = db.get_note(&id).unwrap();
@@ -558,4 +560,72 @@ fn templates_trash_restore_and_delete() {
     db.trash_note(&t).unwrap();
     db.delete_note_forever(&t).unwrap();
     assert!(db.list_notes(&NoteFilter { trashed: Some(true), ..Default::default() }).unwrap().is_empty());
+}
+
+#[test]
+fn notebook_place_reorders_siblings_and_reparents() {
+    let mut db = db();
+    let a = db.create_notebook("A", None).unwrap();
+    let b = db.create_notebook("B", None).unwrap();
+    let c = db.create_notebook("C", None).unwrap();
+    let top = |db: &Db| -> Vec<String> {
+        db.list_notebooks().unwrap().into_iter().filter(|n| n.parent_id.is_none()).map(|n| n.name).collect()
+    };
+    assert_eq!(top(&db), ["Inbox", "A", "B", "C"]);
+
+    assert_eq!(db.place_notebook(&c.id, None, 0).unwrap().position, 0);
+    assert_eq!(top(&db), ["C", "Inbox", "A", "B"]);
+    db.place_notebook(&c.id, None, 2).unwrap();
+    assert_eq!(top(&db), ["Inbox", "A", "C", "B"]);
+    db.place_notebook(&a.id, None, 99).unwrap();
+    assert_eq!(top(&db), ["Inbox", "C", "B", "A"]);
+
+    let child = db.create_notebook("Child", Some(&b.id)).unwrap();
+    let placed = db.place_notebook(&a.id, Some(&b.id), 0).unwrap();
+    assert_eq!(placed.parent_id.as_deref(), Some(b.id.as_str()));
+    assert_eq!(placed.position, 0);
+    let inside: Vec<String> = db
+        .list_notebooks()
+        .unwrap()
+        .into_iter()
+        .filter(|n| n.parent_id.as_deref() == Some(b.id.as_str()))
+        .map(|n| n.name)
+        .collect();
+    assert_eq!(inside, ["A", "Child"]);
+    assert_eq!(top(&db), ["Inbox", "C", "B"]);
+
+    assert!(matches!(db.place_notebook(&b.id, Some(&child.id), 0), Err(Error::Invalid(_))));
+    assert!(matches!(db.place_notebook(&b.id, Some(&b.id), 0), Err(Error::Invalid(_))));
+    assert!(matches!(db.place_notebook("missing", None, 0), Err(Error::NotFound(_))));
+}
+
+#[test]
+fn manual_order_and_reorder_notes() {
+    let mut db = db();
+    let nb = db.create_notebook("Work", None).unwrap();
+    let a = note(&mut db, Some(&nb.id), "A", "");
+    let b = note(&mut db, None, "B", "");
+    let c = note(&mut db, Some(&nb.id), "C", "");
+    let d = note(&mut db, Some(&nb.id), "D", "");
+    let manual = |db: &Db, notebook: Option<&str>| {
+        titles(
+            &db.list_notes(&NoteFilter { notebook_id: notebook.map(String::from), sort: Some(Sort::Manual), ..Default::default() })
+                .unwrap(),
+        )
+    };
+    assert_eq!(manual(&db, None), ["D", "C", "B", "A", "Welcome to Venus"]);
+
+    let before = db.get_note(&a).unwrap().summary.updated_at;
+    db.reorder_notes(&[a.clone(), d.clone(), c.clone()]).unwrap();
+    assert_eq!(manual(&db, Some(&nb.id)), ["A", "D", "C"]);
+    assert_eq!(manual(&db, None), ["A", "D", "B", "C", "Welcome to Venus"]);
+    assert_eq!(db.get_note(&a).unwrap().summary.updated_at, before);
+
+    db.update_note(&c, NotePatch { pinned: Some(true), ..Default::default() }).unwrap();
+    assert_eq!(manual(&db, None), ["C", "A", "D", "B", "Welcome to Venus"]);
+
+    assert!(matches!(db.reorder_notes(&[b.clone(), "missing".into()]), Err(Error::NotFound(_))));
+    assert_eq!(manual(&db, None), ["C", "A", "D", "B", "Welcome to Venus"]);
+    let filter: NoteFilter = serde_json::from_value(serde_json::json!({ "sort": "manual" })).unwrap();
+    assert!(matches!(filter.sort, Some(Sort::Manual)));
 }

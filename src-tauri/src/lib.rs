@@ -36,6 +36,11 @@ async fn move_notebook(db: DbState<'_>, id: String, parent_id: Option<String>) -
 }
 
 #[tauri::command]
+async fn place_notebook(db: DbState<'_>, id: String, parent_id: Option<String>, index: usize) -> Result<Notebook, String> {
+    with(db, |d| d.place_notebook(&id, parent_id.as_deref(), index))
+}
+
+#[tauri::command]
 async fn delete_notebook(db: DbState<'_>, id: String) -> Result<(), String> {
     with(db, |d| d.delete_notebook(&id))
 }
@@ -58,6 +63,11 @@ async fn create_note(db: DbState<'_>, notebook_id: Option<String>, template: Opt
 #[tauri::command]
 async fn update_note(db: DbState<'_>, id: String, patch: NotePatch) -> Result<Note, String> {
     with(db, |d| d.update_note(&id, patch))
+}
+
+#[tauri::command]
+async fn reorder_notes(db: DbState<'_>, ids: Vec<String>) -> Result<(), String> {
+    with(db, |d| d.reorder_notes(&ids))
 }
 
 #[tauri::command]
@@ -112,11 +122,13 @@ pub fn run() {
             rename_notebook,
             set_notebook_icon,
             move_notebook,
+            place_notebook,
             delete_notebook,
             list_notes,
             get_note,
             create_note,
             update_note,
+            reorder_notes,
             trash_note,
             restore_note,
             delete_note_forever,

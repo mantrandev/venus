@@ -35,7 +35,7 @@ export interface NoteFilter {
   trashed?: boolean;
   template?: boolean;
   query?: string;
-  sort?: "updated" | "created" | "title";
+  sort?: "updated" | "created" | "title" | "manual";
   sortDir?: "asc" | "desc";
 }
 

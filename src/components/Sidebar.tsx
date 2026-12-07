@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import {
   createNotebook,
   deleteNotebook,
+  dropNotebook,
   renameNotebook,
   setCollapsed,
   setNotebookDraft as setDraft,
@@ -14,6 +15,7 @@ import {
   type Draft,
   type View,
 } from "../store";
+import { dragToReorder } from "../drag";
 import type { Notebook } from "../types";
 import { Icon, notebookIcon, type IconName } from "./icons";
 import { IconGrid, NotebookPopup } from "./NotebookMenu";
@@ -239,6 +241,7 @@ function NotebookRow({
         data-notebook={nb.id}
         tabIndex={on ? 0 : -1}
         onClick={() => setView({ notebookId: nb.id })}
+        onPointerDown={(e) => dragToReorder(e, "data-notebook", (over, after) => dropNotebook(nb.id, over, after))}
         onDoubleClick={() => setDraft({ id: nb.id })}
         onContextMenu={(e) => {
           e.preventDefault();

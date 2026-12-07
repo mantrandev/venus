@@ -12,7 +12,7 @@ export type View = Pick<NoteFilter, "notebookId" | "status" | "tag" | "pinned" |
 
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const modes: ViewMode[] = ["edit", "split", "preview"];
-const sorts: Sort[] = ["updated", "created", "title"];
+const sorts: Sort[] = ["updated", "created", "title", "manual"];
 
 interface State {
   notebooks: Notebook[];
@@ -223,6 +223,19 @@ export async function newNote() {
   requestAnimationFrame(() => document.getElementById("note-title")?.focus());
 }
 
+export async function dropNote(id: string, overId: string, after: boolean) {
+  const { notes, sort } = get();
+  const moved = notes.find((n) => n.id === id);
+  const rest = notes.filter((n) => n.id !== id);
+  const i = rest.findIndex((n) => n.id === overId);
+  if (!moved || i < 0) return;
+  rest.splice(i + (after ? 1 : 0), 0, moved);
+  set({ notes: rest });
+  await api.reorderNotes(rest.map((n) => n.id));
+  if (sort === "manual") await loadNotes();
+  else await setSort("manual", "asc");
+}
+
 async function removeFromList(id: string, action: (id: string) => Promise<void>) {
   await flush();
   const { notes, note } = get();
@@ -362,6 +375,19 @@ export function startMoveNotebook(id: string) {
 export async function moveNotebook(id: string, parentId: string | null) {
   await api.moveNotebook(id, parentId);
   if (parentId) setCollapsed(parentId, false);
+  await refreshSide();
+}
+
+export async function dropNotebook(id: string, overId: string, after: boolean) {
+  const { notebooks, collapsed } = get();
+  const over = notebooks.find((n) => n.id === overId);
+  if (!over) return;
+  const inside = after && !collapsed.includes(overId) && notebooks.some((n) => n.parentId === overId);
+  const parentId = inside ? overId : over.parentId;
+  for (let p: string | null = parentId; p; p = notebooks.find((n) => n.id === p)?.parentId ?? null) if (p === id) return;
+  const siblings = notebooks.filter((n) => n.parentId === parentId && n.id !== id).sort((a, b) => a.position - b.position);
+  const index = inside ? 0 : siblings.findIndex((n) => n.id === overId) + (after ? 1 : 0);
+  await api.placeNotebook(id, parentId, index);
   await refreshSide();
 }
 

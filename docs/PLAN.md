@@ -61,7 +61,7 @@ interface NoteSummary { id: string; notebookId: string | null; title: string; sn
                         pinned: boolean; tags: string[]; updatedAt: number; deletedAt: number | null }
 interface Note extends NoteSummary { body: string; createdAt: number }
 interface NoteFilter { notebookId?: string; status?: Status; tag?: string; pinned?: boolean;
-                       trashed?: boolean; query?: string; sort?: "updated" | "created" | "title" }
+                       trashed?: boolean; query?: string; sort?: "updated" | "created" | "title" | "manual" }
 interface NotePatch { title?: string; body?: string; status?: Status; pinned?: boolean;
                       notebookId?: string | null; tags?: string[] }
 interface TagCount { name: string; count: number }

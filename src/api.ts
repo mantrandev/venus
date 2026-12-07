@@ -18,11 +18,13 @@ export const api = {
   renameNotebook: (id: string, name: string) => call<Notebook>("rename_notebook", { id, name }),
   setNotebookIcon: (id: string, icon: string | null) => call<Notebook>("set_notebook_icon", { id, icon }),
   moveNotebook: (id: string, parentId: string | null) => call<Notebook>("move_notebook", { id, parentId }),
+  placeNotebook: (id: string, parentId: string | null, index: number) => call<Notebook>("place_notebook", { id, parentId, index }),
   deleteNotebook: (id: string) => call<void>("delete_notebook", { id }),
   listNotes: (filter: NoteFilter) => call<NoteSummary[]>("list_notes", { filter }),
   getNote: (id: string) => call<Note>("get_note", { id }),
   createNote: (notebookId?: string, template?: boolean) => call<Note>("create_note", { notebookId, template }),
   updateNote: (id: string, patch: NotePatch) => call<Note>("update_note", { id, patch }),
+  reorderNotes: (ids: string[]) => call<void>("reorder_notes", { ids }),
   trashNote: (id: string) => call<void>("trash_note", { id }),
   restoreNote: (id: string) => call<void>("restore_note", { id }),
   deleteNoteForever: (id: string) => call<void>("delete_note_forever", { id }),
@@ -74,6 +76,8 @@ const notes: Note[] = (
   deletedAt: null,
   isTemplate: false,
 }));
+
+const order = notes.map((n) => n.id);
 
 const settings = new Map<string, string>();
 
@@ -133,6 +137,15 @@ const memory: Record<string, (a: any) => unknown> = {
     nb.position = notebooks.length;
     return { ...nb, noteCount: 0 };
   },
+  place_notebook: ({ id, parentId, index }) => {
+    if (parentId && descendants(id).includes(parentId)) throw new Error("cannot move a notebook into itself");
+    const nb = find(notebooks, id);
+    nb.parentId = parentId;
+    const siblings = notebooks.filter((x) => x.parentId === parentId && x.id !== id).sort((a, b) => a.position - b.position);
+    siblings.splice(index, 0, nb);
+    siblings.forEach((x, i) => (x.position = i));
+    return { ...nb, noteCount: 0 };
+  },
   delete_notebook: ({ id }) => {
     const ids = descendants(id);
     for (const n of notes) if (n.notebookId && ids.includes(n.notebookId)) n.deletedAt ??= Date.now();
@@ -158,7 +171,9 @@ const memory: Record<string, (a: any) => unknown> = {
       q.length
         ? titleHits(b) - titleHits(a)
         : Number(b.pinned) - Number(a.pinned) ||
-          dir * (key === "title" ? a.title.localeCompare(b.title) : key === "created" ? a.createdAt - b.createdAt : a.updatedAt - b.updatedAt),
+          (key === "manual"
+            ? order.indexOf(a.id) - order.indexOf(b.id)
+            : dir * (key === "title" ? a.title.localeCompare(b.title) : key === "created" ? a.createdAt - b.createdAt : a.updatedAt - b.updatedAt)),
     );
     return rows.map(summary);
   },
@@ -170,6 +185,7 @@ const memory: Record<string, (a: any) => unknown> = {
       pinned: false, tags: [], createdAt: now, updatedAt: now, deletedAt: null, isTemplate: !!template,
     };
     notes.push(note);
+    order.unshift(note.id);
     return note;
   },
   update_note: ({ id, patch }: { id: string; patch: NotePatch }) => {
@@ -181,6 +197,10 @@ const memory: Record<string, (a: any) => unknown> = {
     note.snippet = snippet(note.body);
     if (bump) note.updatedAt = Date.now();
     return note;
+  },
+  reorder_notes: ({ ids }: { ids: string[] }) => {
+    const slots = ids.map((id) => order.indexOf(id)).sort((a, b) => a - b);
+    ids.forEach((id, i) => (order[slots[i]] = id));
   },
   trash_note: ({ id }) => {
     find(notes, id).deletedAt = Date.now();

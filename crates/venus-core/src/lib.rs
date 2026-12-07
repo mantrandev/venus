@@ -72,6 +72,7 @@ pub enum Sort {
     Updated,
     Created,
     Title,
+    Manual,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -209,6 +210,13 @@ const SCHEMA_V2: &str = "ALTER TABLE notes ADD COLUMN is_template INTEGER NOT NU
 
 const SCHEMA_V3: &str = "ALTER TABLE notebooks ADD COLUMN icon TEXT;";
 
+const SCHEMA_V4: &str = "
+ALTER TABLE notes ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+UPDATE notes SET position = r.p
+  FROM (SELECT id, row_number() OVER (ORDER BY updated_at DESC) AS p FROM notes) r
+  WHERE r.id = notes.id;
+";
+
 const WELCOME_TITLE: &str = "Welcome to Venus";
 const WELCOME_BODY: &str = "Venus keeps your notes in Markdown on this computer.
 
@@ -343,7 +351,8 @@ fn insert_note(tx: &Transaction, notebook_id: Option<&str>, title: &str, body: &
     let id = new_id();
     let t = now();
     tx.execute(
-        "INSERT INTO notes(id, notebook_id, title, body, status, pinned, created_at, updated_at, is_template) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?6, ?7)",
+        "INSERT INTO notes(id, notebook_id, title, body, status, pinned, created_at, updated_at, is_template, position)
+         VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?6, ?7, (SELECT coalesce(min(position) - 1, 0) FROM notes))",
         params![id, notebook_id, title, body, Status::None, t, template],
     )?;
     Ok(id)
@@ -382,7 +391,7 @@ impl Db {
         conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
         conn.execute_batch("PRAGMA foreign_keys = ON")?;
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version < 3 {
+        if version < 4 {
             let tx = conn.transaction()?;
             if version < 1 {
                 tx.execute_batch(SCHEMA_V1)?;
@@ -390,12 +399,15 @@ impl Db {
             if version < 2 {
                 tx.execute_batch(SCHEMA_V2)?;
             }
-            tx.execute_batch(SCHEMA_V3)?;
+            if version < 3 {
+                tx.execute_batch(SCHEMA_V3)?;
+            }
+            tx.execute_batch(SCHEMA_V4)?;
             if version < 1 {
                 let inbox = insert_notebook(&tx, "Inbox", None)?;
                 insert_note(&tx, Some(&inbox), WELCOME_TITLE, WELCOME_BODY, false)?;
             }
-            tx.execute_batch("PRAGMA user_version = 3")?;
+            tx.execute_batch("PRAGMA user_version = 4")?;
             tx.commit()?;
         }
         Ok(Self { conn })
@@ -486,6 +498,40 @@ impl Db {
         self.notebook(id)
     }
 
+    pub fn place_notebook(&mut self, id: &str, parent_id: Option<&str>, index: usize) -> Result<Notebook> {
+        let tx = self.conn.transaction()?;
+        if let Some(parent) = parent_id {
+            let inside: bool = tx.query_row(
+                &format!("SELECT ?1 IN ({DESCENDANTS})"),
+                params![parent, id],
+                |r| r.get(0),
+            )?;
+            if inside {
+                return Err(Error::Invalid("cannot move a notebook into itself"));
+            }
+        }
+        let n = tx.execute(
+            "UPDATE notebooks SET parent_id = ?1, updated_at = ?2 WHERE id = ?3",
+            params![parent_id, now(), id],
+        )?;
+        if n == 0 {
+            return Err(Error::NotFound("notebook"));
+        }
+        let mut order: Vec<String> = tx
+            .prepare("SELECT id FROM notebooks WHERE parent_id IS ?1 AND id != ?2 ORDER BY position, name")?
+            .query_map(params![parent_id, id], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        order.insert(index.min(order.len()), id.to_string());
+        for (position, sibling) in order.iter().enumerate() {
+            tx.execute(
+                "UPDATE notebooks SET position = ?1 WHERE id = ?2",
+                params![position as i64, sibling],
+            )?;
+        }
+        tx.commit()?;
+        self.notebook(id)
+    }
+
     pub fn delete_notebook(&mut self, id: &str) -> Result<()> {
         let tx = self.conn.transaction()?;
         tx.execute(
@@ -548,6 +594,7 @@ impl Db {
             (Some(_), _) => " ORDER BY bm25(notes_fts, 10.0, 1.0)".to_string(),
             (None, Sort::Updated) => format!(" ORDER BY n.pinned DESC, n.updated_at {dir}"),
             (None, Sort::Created) => format!(" ORDER BY n.pinned DESC, n.created_at {dir}"),
+            (None, Sort::Manual) => " ORDER BY n.pinned DESC, n.position".to_string(),
             (None, Sort::Title) => format!(" ORDER BY n.pinned DESC, n.title COLLATE NOCASE {dir}, n.updated_at DESC"),
         });
         let mut stmt = self.conn.prepare(&sql)?;
@@ -602,6 +649,24 @@ impl Db {
         }
         tx.commit()?;
         self.get_note(id)
+    }
+
+    pub fn reorder_notes(&mut self, ids: &[String]) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        let mut positions = Vec::with_capacity(ids.len());
+        for id in ids {
+            let position: i64 = tx
+                .query_row("SELECT position FROM notes WHERE id = ?", [id], |r| r.get(0))
+                .optional()?
+                .ok_or(Error::NotFound("note"))?;
+            positions.push(position);
+        }
+        positions.sort_unstable();
+        for (id, position) in ids.iter().zip(positions) {
+            tx.execute("UPDATE notes SET position = ?1 WHERE id = ?2", params![position, id])?;
+        }
+        tx.commit()?;
+        Ok(())
     }
 
     fn set_deleted_at(&self, id: &str, deleted_at: Option<i64>) -> Result<()> {

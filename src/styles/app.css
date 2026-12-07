@@ -94,6 +94,10 @@ input:focus-visible { outline: none; }
 .item { padding: var(--space-5) var(--space-5) var(--space-5) 14px; border-radius: var(--radius-m); position: relative; cursor: default; transition: background var(--dur-fast) var(--ease); }
 .item:hover { background: var(--bg-hover); }
 .item.on { background: var(--bg-selected); }
+.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+.dragging { opacity: .4; }
+.reordering, .reordering * { cursor: grabbing !important; }
 .item.on::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--accent); }
 .item h4 { font-size: var(--text-m); font-weight: 600; line-height: 18px; display: flex; align-items: center; gap: var(--space-3); }
 .item h4 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -2,7 +2,8 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useShallow } from "zustand/react/shallow";
 import { keyFor } from "../keymap";
-import { deleteForever, newNote, openNote, restoreNote, setQuery, setSort, toggleSidebar, useStore, type Sort, type SortDir } from "../store";
+import { dragToReorder } from "../drag";
+import { deleteForever, dropNote, newNote, openNote, restoreNote, setQuery, setSort, toggleSidebar, useStore, type Sort, type SortDir } from "../store";
 import type { NoteSummary } from "../types";
 import { Icon } from "./icons";
 import { NoteActions } from "./NoteMenu";
@@ -23,7 +24,7 @@ function ago(ms: number) {
 
 type RowMenu = { x: number; y: number };
 
-const NoteItem = memo(function NoteItem({ note, on, onMenu }: { note: NoteSummary; on: boolean; onMenu: (menu: RowMenu) => void }) {
+const NoteItem = memo(function NoteItem({ note, on, drag, onMenu }: { note: NoteSummary; on: boolean; drag: boolean; onMenu: (menu: RowMenu) => void }) {
   const trashed = note.deletedAt !== null;
   return (
     <div
@@ -31,7 +32,9 @@ const NoteItem = memo(function NoteItem({ note, on, onMenu }: { note: NoteSummar
       className={on ? "item on" : "item"}
       role="option"
       aria-selected={on}
+      data-note={note.id}
       onClick={() => openNote(note.id)}
+      onPointerDown={drag ? (e) => dragToReorder(e, "data-note", (over, after) => dropNote(note.id, over, after)) : undefined}
       onContextMenu={(e) => {
         e.preventDefault();
         openNote(note.id).then(() => onMenu({ x: e.clientX, y: e.clientY }));
@@ -148,6 +151,7 @@ export function NoteList() {
             <option value="created:asc">Created, oldest first</option>
             <option value="title:asc">Title A–Z</option>
             <option value="title:desc">Title Z–A</option>
+            <option value="manual:asc">Custom order</option>
           </select>
         </label>
       </div>
@@ -171,7 +175,7 @@ export function NoteList() {
                 className="vrow"
                 style={{ transform: `translateY(${v.start}px)` }}
               >
-                <NoteItem note={notes[v.index]} on={notes[v.index].id === openId} onMenu={setMenu} />
+                <NoteItem note={notes[v.index]} on={notes[v.index].id === openId} drag={!trashed && !query.trim()} onMenu={setMenu} />
               </div>
             ))}
           </div>
