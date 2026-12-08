@@ -56,6 +56,7 @@ export const bindings: Binding[] = [
   row("search", "global", "Mod+Shift+F"),
   row("search-all", "global", "Mod+Shift+Alt+F"),
   row("note-menu", "global", "Cmd+J", "Ctrl+J"),
+  row("print", "global", "Mod+Alt+P"),
   row("focus-sidebar", "list", "Shift+Tab"),
 
   row("sidebar-down", "sidebar", "Down"),

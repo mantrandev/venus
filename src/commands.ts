@@ -33,7 +33,7 @@ import { openLink } from "./editor/link";
 import { editorCommands } from "./editor/markdown-commands";
 import { tableCommands } from "./editor/table";
 import { bindings, isMac, ownedBy, resolve, type Scope } from "./keymap";
-import { copyHtml, copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri, exportHtml, exportMarkdown } from "./noteActions";
+import { copyHtml, copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri, exportHtml, exportMarkdown, printNote } from "./noteActions";
 import {
   changeFontSize,
   deleteForever,
@@ -305,6 +305,7 @@ export const commands: Record<string, Command> = {
   "copy-simple-html": { title: "Copy as simple HTML", run: () => copyHtml(true) },
   "export-markdown": { title: "Export as Markdown", run: exportMarkdown },
   "copy-markdown": { title: "Copy as Markdown", run: copyMarkdown },
+  print: { title: "Print", run: printNote },
   "restore-note": { title: "Restore note", run: () => inTrash(restoreNote) },
   "delete-forever": { title: "Delete note forever", run: () => inTrash(deleteForever) },
   "status-none": { title: "Set status: None", run: () => setStatus("none") },

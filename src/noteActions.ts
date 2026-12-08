@@ -68,3 +68,16 @@ export async function exportHtml() {
   const content = await withDiagrams(article(note.title, note.body));
   return api.saveTextFile(fileName(note.title, "html"), page(note.title, content, pageCss));
 }
+
+export async function printNote() {
+  const note = current();
+  if (!note) return false;
+  document.querySelector(".print-root")?.remove();
+  const root = document.createElement("div");
+  root.className = "prev print-root";
+  root.dataset.theme = "light";
+  root.innerHTML = await withDiagrams(article(note.title, note.body));
+  document.body.append(root);
+  await Promise.all([...root.querySelectorAll("img")].map((img) => img.decode().catch(() => undefined)));
+  window.print();
+}
