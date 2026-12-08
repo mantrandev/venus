@@ -94,9 +94,9 @@ input:focus-visible { outline: none; }
 .item { padding: var(--space-5) var(--space-5) var(--space-5) 14px; border-radius: var(--radius-m); position: relative; cursor: default; transition: background var(--dur-fast) var(--ease); }
 .item:hover { background: var(--bg-hover); }
 .item.on { background: var(--bg-selected); }
-.drop-line { position: fixed; z-index: 100; height: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; opacity: 0; transition: top 120ms var(--ease), left 120ms var(--ease), width 120ms var(--ease); }
+.drop-line { position: fixed; z-index: 100; height: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; opacity: 0; transition: top var(--dur-fast) var(--ease), left var(--dur-fast) var(--ease), width var(--dur-fast) var(--ease); }
 .drop-into { outline: 2px dashed var(--accent); outline-offset: -2px; }
-.drag-ghost { position: fixed; z-index: 101; margin: 0; pointer-events: none; background: var(--bg-raised); box-shadow: var(--shadow); opacity: .92; scale: 1.02; transition: scale 150ms var(--ease); }
+.drag-ghost { position: fixed; z-index: 101; margin: 0; pointer-events: none; background: var(--bg-raised); box-shadow: var(--shadow); opacity: .92; scale: 1.02; transition: scale var(--dur) var(--ease); }
 @starting-style { .drag-ghost { scale: 1; } }
 .dragging { opacity: .4; }
 .reordering .nb-actions { display: none; }

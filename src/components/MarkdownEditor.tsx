@@ -117,9 +117,9 @@ const theme = EditorView.theme({
   ".cm-dialog .cm-textfield": { width: "90px", marginLeft: "6px" },
   ".cm-tooltip": { border: "none", backgroundColor: "transparent" },
   ".cm-link-tip": {
-    padding: "3px 10px",
+    padding: "var(--space-1) var(--space-4)",
     border: "1px solid var(--border)",
-    borderRadius: "999px",
+    borderRadius: "var(--radius-full)",
     backgroundColor: "var(--bg-raised)",
     color: "var(--syn-fn)",
     font: "var(--text-s) var(--font-ui)",

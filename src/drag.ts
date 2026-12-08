@@ -13,7 +13,7 @@ function settle(attr: string, first: Map<string, DOMRect>) {
       const dx = from.left - to.left;
       const dy = from.top - to.top;
       if (dx || dy) {
-        el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 400, easing: "cubic-bezier(.2, .8, .2, 1)" });
+        el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(.2, .8, .2, 1)" });
       }
     }
   });
