@@ -10,6 +10,7 @@ import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { runEditorKey } from "../commands";
 import { codeBlocks } from "../editor/codeblock";
+import { linkTooltip } from "../editor/link";
 import { pasteSpec } from "../editor/paste";
 import { edit, useStore } from "../store";
 
@@ -114,6 +115,17 @@ const theme = EditorView.theme({
   ".cm-panel.cm-search button[name=close]:hover, .cm-dialog-close:hover": { backgroundColor: "var(--bg-hover)", color: "var(--text)" },
   ".cm-dialog label": { color: "var(--text-3)", fontSize: "var(--text-s)", marginRight: "6px" },
   ".cm-dialog .cm-textfield": { width: "90px", marginLeft: "6px" },
+  ".cm-tooltip": { border: "none", backgroundColor: "transparent" },
+  ".cm-link-tip": {
+    padding: "3px 10px",
+    border: "1px solid var(--border)",
+    borderRadius: "999px",
+    backgroundColor: "var(--bg-raised)",
+    color: "var(--syn-fn)",
+    font: "var(--text-s) var(--font-ui)",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+  },
   "& .cm-searchMatch": { backgroundColor: "var(--accent-soft)", borderRadius: "2px" },
   "& .cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "var(--accent)", color: "var(--accent-text)" },
 });
@@ -178,6 +190,7 @@ export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; va
           EditorState.tabSize.of(2),
           syntaxHighlighting(highlight),
           codeBlocks,
+          linkTooltip,
           EditorView.scrollMargins.of(() => ({ top: 24, bottom: 24 })),
           indentOnInput(),
           closeBrackets(),

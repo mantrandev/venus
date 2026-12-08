@@ -29,7 +29,7 @@ import {
 } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openLink } from "./editor/link";
 import { editorCommands } from "./editor/markdown-commands";
 import { tableCommands } from "./editor/table";
 import { bindings, isMac, ownedBy, resolve, type Scope } from "./keymap";
@@ -139,21 +139,6 @@ function pastePlain(view: EditorView) {
   if (view.state.readOnly) return false;
   navigator.clipboard.readText().then((text) => view.dispatch(view.state.replaceSelection(text)), console.error);
   return true;
-}
-
-function openLink(view: EditorView) {
-  const head = view.state.selection.main.head;
-  const line = view.state.doc.lineAt(head);
-  const at = head - line.from;
-  for (const m of line.text.matchAll(/\[[^\]]*\]\(([^)\s]+)[^)]*\)|(https?:\/\/[^\s<>)]+)/g)) {
-    if (m.index <= at && at <= m.index + m[0].length) {
-      const url = m[1] ?? m[2];
-      if (inTauri) openUrl(url).catch(console.error);
-      else window.open(url, "_blank", "noreferrer");
-      return true;
-    }
-  }
-  return false;
 }
 
 function findWord(next: boolean) {
