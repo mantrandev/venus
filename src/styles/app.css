@@ -100,7 +100,7 @@ input:focus-visible { outline: none; }
 @starting-style { .drag-ghost { scale: 1; } }
 .dragging { opacity: .4; }
 .reordering .nb-actions { display: none; }
-.reordering .row .n { visibility: visible; }
+.reordering .nb .row .n { visibility: visible; }
 .reordering, .reordering * { cursor: grabbing !important; }
 .item.on::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--accent); }
 .item h4 { font-size: var(--text-m); font-weight: 600; line-height: 18px; display: flex; align-items: center; gap: var(--space-3); }
