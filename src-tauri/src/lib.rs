@@ -107,6 +107,14 @@ async fn set_setting(db: DbState<'_>, key: String, value: String) -> Result<(), 
 }
 
 #[tauri::command]
+async fn save_file(db: DbState<'_>, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
+        return Err("expected raw bytes".into());
+    };
+    with(db, |d| d.add_file(data))
+}
+
+#[tauri::command]
 async fn save_text_file(window: tauri::WebviewWindow, name: String, contents: String) -> Result<bool, String> {
     let picked = window.dialog().file().set_parent(&window).set_file_name(name).blocking_save_file();
     let Some(file) = picked else {
@@ -122,6 +130,21 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .register_uri_scheme_protocol("venusfile", |ctx, request| {
+            let id = request.uri().path().trim_start_matches('/');
+            let db = ctx.app_handle().state::<Mutex<Db>>();
+            let found = db.lock().ok().and_then(|d| d.get_file(id).ok());
+            let (status, mime, data) = match found {
+                Some((mime, data)) => (200, mime, data),
+                None => (404, "text/plain".to_string(), Vec::new()),
+            };
+            tauri::http::Response::builder()
+                .status(status)
+                .header("Content-Type", mime)
+                .header("Cache-Control", "max-age=31536000, immutable")
+                .body(data)
+                .unwrap()
+        })
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -149,7 +172,8 @@ pub fn run() {
             get_counts,
             get_setting,
             set_setting,
-            save_text_file
+            save_text_file,
+            save_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -492,11 +492,11 @@ fn migrates_v1_database_in_place() {
     };
     {
         let conn = rusqlite::Connection::open(&path).unwrap();
-        conn.execute_batch("ALTER TABLE notes DROP COLUMN is_template; ALTER TABLE notes DROP COLUMN position; ALTER TABLE notebooks DROP COLUMN icon; PRAGMA user_version = 1").unwrap();
+        conn.execute_batch("ALTER TABLE notes DROP COLUMN is_template; ALTER TABLE notes DROP COLUMN position; ALTER TABLE notebooks DROP COLUMN icon; DROP TABLE files; PRAGMA user_version = 1").unwrap();
     }
     let db = Db::open(&path).unwrap();
     let version: i64 = rusqlite::Connection::open(&path).unwrap().query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 4);
+    assert_eq!(version, 5);
     let notes = db.list_notes(&NoteFilter::default()).unwrap();
     let manual = db.list_notes(&NoteFilter { sort: Some(Sort::Manual), ..Default::default() }).unwrap();
     assert_eq!(ids(&manual), ids(&notes));
@@ -628,4 +628,28 @@ fn manual_order_and_reorder_notes() {
     assert_eq!(manual(&db, None), ["C", "A", "D", "B", "Welcome to Venus"]);
     let filter: NoteFilter = serde_json::from_value(serde_json::json!({ "sort": "manual" })).unwrap();
     assert!(matches!(filter.sort, Some(Sort::Manual)));
+}
+
+#[test]
+fn files_keep_image_bytes_and_type() {
+    let mut db = db();
+    let png = b"\x89PNG\r\n\x1a\nrest of the image";
+    let id = db.add_file(png).unwrap();
+    assert_eq!(db.get_file(&id).unwrap(), ("image/png".to_string(), png.to_vec()));
+
+    let kinds: [(&[u8], &str); 4] = [
+        (b"\xff\xd8\xff\xe0jpeg", "image/jpeg"),
+        (b"GIF89a....", "image/gif"),
+        (b"GIF87a....", "image/gif"),
+        (b"RIFF\x10\x00\x00\x00WEBPVP8 ", "image/webp"),
+    ];
+    for (data, mime) in kinds {
+        let id = db.add_file(data).unwrap();
+        assert_eq!(db.get_file(&id).unwrap().0, mime);
+    }
+
+    assert!(matches!(db.add_file(b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>"), Err(Error::Invalid(_))));
+    assert!(matches!(db.add_file(b"RIFF\x10\x00\x00\x00WAVE"), Err(Error::Invalid(_))));
+    assert!(matches!(db.add_file(b""), Err(Error::Invalid(_))));
+    assert!(matches!(db.get_file("missing"), Err(Error::NotFound(_))));
 }

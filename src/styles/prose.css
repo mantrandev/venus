@@ -6,6 +6,7 @@
 .prev h3 { font-size: var(--text-l); }
 .prev h4, .prev h5, .prev h6 { font-size: var(--text-l); }
 .prev p { margin-bottom: var(--space-5); }
+.prev img { max-width: 100%; }
 .prev a { color: var(--accent); text-decoration: none; }
 .prev a:hover { text-decoration: underline; }
 .prev strong { color: var(--text); }

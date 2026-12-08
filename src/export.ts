@@ -5,9 +5,9 @@ import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { noteIdFromUri } from "./notelink";
+import { fileIdFromUri, noteIdFromUri } from "./notelink";
 
-export const urlTransform = (url: string) => (noteIdFromUri(url) ? url : defaultUrlTransform(url));
+export const urlTransform = (url: string) => (noteIdFromUri(url) || fileIdFromUri(url) ? url : defaultUrlTransform(url));
 
 export const noteMarkdown = (title: string, body: string) => (title.trim() ? `# ${title.trim()}\n\n${body}` : body);
 

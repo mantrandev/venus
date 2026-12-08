@@ -217,6 +217,8 @@ UPDATE notes SET position = r.p
   WHERE r.id = notes.id;
 ";
 
+const SCHEMA_V5: &str = "CREATE TABLE files(id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, created_at INTEGER NOT NULL);";
+
 const WELCOME_TITLE: &str = "Welcome to Venus";
 const WELCOME_BODY: &str = "Venus keeps your notes in Markdown on this computer.
 
@@ -369,6 +371,20 @@ fn insert_notebook(tx: &Transaction, name: &str, parent_id: Option<&str>) -> Res
     Ok(id)
 }
 
+fn image_mime(data: &[u8]) -> Option<&'static str> {
+    if data.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some("image/png")
+    } else if data.starts_with(b"\xff\xd8\xff") {
+        Some("image/jpeg")
+    } else if data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a") {
+        Some("image/gif")
+    } else if data.len() >= 12 && &data[..4] == b"RIFF" && &data[8..12] == b"WEBP" {
+        Some("image/webp")
+    } else {
+        None
+    }
+}
+
 fn delete_unused_tags(tx: &Transaction) -> Result<()> {
     tx.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)", [])?;
     Ok(())
@@ -391,7 +407,7 @@ impl Db {
         conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
         conn.execute_batch("PRAGMA foreign_keys = ON")?;
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version < 4 {
+        if version < 5 {
             let tx = conn.transaction()?;
             if version < 1 {
                 tx.execute_batch(SCHEMA_V1)?;
@@ -402,12 +418,15 @@ impl Db {
             if version < 3 {
                 tx.execute_batch(SCHEMA_V3)?;
             }
-            tx.execute_batch(SCHEMA_V4)?;
+            if version < 4 {
+                tx.execute_batch(SCHEMA_V4)?;
+            }
+            tx.execute_batch(SCHEMA_V5)?;
             if version < 1 {
                 let inbox = insert_notebook(&tx, "Inbox", None)?;
                 insert_note(&tx, Some(&inbox), WELCOME_TITLE, WELCOME_BODY, false)?;
             }
-            tx.execute_batch("PRAGMA user_version = 4")?;
+            tx.execute_batch("PRAGMA user_version = 5")?;
             tx.commit()?;
         }
         Ok(Self { conn })
@@ -728,6 +747,23 @@ impl Db {
             by_status.insert(status, count);
         }
         Ok(Counts { all, pinned, trash, templates, by_status })
+    }
+
+    pub fn add_file(&mut self, data: &[u8]) -> Result<String> {
+        let mime = image_mime(data).ok_or(Error::Invalid("unsupported image type"))?;
+        let id = new_id();
+        self.conn.execute(
+            "INSERT INTO files(id, mime, data, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![id, mime, data, now()],
+        )?;
+        Ok(id)
+    }
+
+    pub fn get_file(&self, id: &str) -> Result<(String, Vec<u8>)> {
+        self.conn
+            .query_row("SELECT mime, data FROM files WHERE id = ?", [id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()?
+            .ok_or(Error::NotFound("file"))
     }
 
     pub fn get_setting(&self, key: &str) -> Result<Option<String>> {

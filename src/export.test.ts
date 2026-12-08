@@ -44,6 +44,10 @@ describe("renderBody", () => {
     expect(renderBody("[b](javascript:alert(1))")).toContain('href=""');
   });
 
+  it("keeps pasted image links", () => {
+    expect(renderBody("![clipboard](venus://file/abc-123)")).toContain('src="venus://file/abc-123"');
+  });
+
   it("renders tables", () => {
     expect(renderBody("| a |\n| - |\n| 1 |")).toContain("<table>");
   });

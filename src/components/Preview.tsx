@@ -6,7 +6,8 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
 import { urlTransform } from "../export";
-import { noteIdFromUri } from "../notelink";
+import { api } from "../api";
+import { fileIdFromUri, noteIdFromUri } from "../notelink";
 import { edit, openNoteLink, useStore } from "../store";
 import { Icon } from "./icons";
 import { Mermaid } from "./Mermaid";
@@ -80,6 +81,10 @@ export const Preview = memo(function Preview({ body, readOnly }: { body: string;
             }}
           />
         );
+      },
+      img: ({ node: _n, src, ...props }) => {
+        const id = src ? fileIdFromUri(src) : null;
+        return <img {...props} src={id ? api.fileUrl(id) : src} />;
       },
       li: ({ node, className, children, ...props }) => {
         const offset = node?.position?.start.offset;

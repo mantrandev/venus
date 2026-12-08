@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type { Counts, Note, NoteFilter, NotePatch, NoteSummary, Notebook, Status, TagCount } from "./types";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
@@ -33,7 +33,16 @@ export const api = {
   getSetting: (key: string) => call<string | null>("get_setting", { key }),
   setSetting: (key: string, value: string) => call<void>("set_setting", { key, value }),
   saveTextFile: (name: string, contents: string) => call<boolean>("save_text_file", { name, contents }),
+  saveFile: async (file: Blob) => {
+    if (inTauri) return invoke<string>("save_file", new Uint8Array(await file.arrayBuffer()));
+    const id = crypto.randomUUID();
+    files.set(id, URL.createObjectURL(file));
+    return id;
+  },
+  fileUrl: (id: string) => (inTauri ? convertFileSrc(id, "venusfile") : (files.get(id) ?? "")),
 };
+
+const files = new Map<string, string>();
 
 type NotebookRow = Omit<Notebook, "noteCount">;
 

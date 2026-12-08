@@ -34,6 +34,8 @@ export function copyHtml(simple: boolean) {
   return copyRich(simple ? content : page(note.title, content, pageCss));
 }
 
+const localImages = (html: string) => html.replace(/src="venus:\/\/file\/([A-Za-z0-9-]+)"/g, (_, id: string) => `src="${api.fileUrl(id)}"`);
+
 async function withDiagrams(html: string) {
   const box = document.createElement("div");
   box.innerHTML = html;
@@ -76,7 +78,7 @@ export async function printNote() {
   const root = document.createElement("div");
   root.className = "prev print-root";
   root.dataset.theme = "light";
-  root.innerHTML = await withDiagrams(article(note.title, note.body));
+  root.innerHTML = await withDiagrams(localImages(article(note.title, note.body)));
   document.body.append(root);
   await Promise.all([...root.querySelectorAll("img")].map((img) => img.decode().catch(() => undefined)));
   window.print();

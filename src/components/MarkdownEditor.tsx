@@ -8,11 +8,13 @@ import { search } from "@codemirror/search";
 import { Compartment, EditorState, Prec, type StateEffect } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
+import { api } from "../api";
 import { runEditorKey } from "../commands";
 import { codeBlocks } from "../editor/codeblock";
 import { linkTooltip } from "../editor/link";
 import { slashMenu } from "../editor/slash";
-import { pasteSpec } from "../editor/paste";
+import { pastedImages, pasteSpec } from "../editor/paste";
+import { fileUri } from "../notelink";
 import { edit, useStore } from "../store";
 
 const theme = EditorView.theme({
@@ -186,6 +188,13 @@ const highlight = HighlightStyle.define([
   { tag: t.comment, color: "var(--syn-com)" },
 ]);
 
+async function insertImages(view: EditorView, images: File[]) {
+  const ids = await Promise.all(images.map((image) => api.saveFile(image)));
+  if (!view.dom.isConnected) return;
+  const text = ids.map((id) => `![clipboard](${fileUri(id)})`).join("\n");
+  view.dispatch({ ...view.state.replaceSelection(text), userEvent: "input.paste", scrollIntoView: true });
+}
+
 const editable = new Compartment();
 const readOnlyExt = (readOnly: boolean) => [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
 
@@ -216,6 +225,12 @@ export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; va
           phrases,
           EditorView.domEventHandlers({
             paste(e, view) {
+              const images = view.state.readOnly ? [] : pastedImages(e.clipboardData);
+              if (images.length) {
+                e.preventDefault();
+                insertImages(view, images).catch(console.error);
+                return true;
+              }
               const spec = pasteSpec(view.state, e.clipboardData?.getData("text/plain") ?? "", e.clipboardData?.getData("text/html") ?? "");
               if (!spec) return false;
               view.dispatch({ ...spec, userEvent: "input.paste", scrollIntoView: true });

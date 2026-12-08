@@ -36,6 +36,11 @@ function context(state: EditorState) {
   return { inCode, inProse: name === "Paragraph" || name === "Document" };
 }
 
+export function pastedImages(data: DataTransfer | null) {
+  if (!data || (data.getData("text/plain") && data.getData("text/html"))) return [];
+  return [...data.files].filter((f) => f.type.startsWith("image/"));
+}
+
 export function pasteSpec(state: EditorState, text: string, html: string): TransactionSpec | null {
   if (state.readOnly) return null;
   const { inCode, inProse } = context(state);
