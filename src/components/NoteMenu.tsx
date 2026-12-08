@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { keyFor } from "../keymap";
+import { copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri } from "../noteActions";
 import { deleteForever, duplicateNote, restoreNote, setPalette, togglePin, trashCurrent, useStore } from "../store";
 import { Icon } from "./icons";
 
 type Item = { label: string; run: () => unknown; keys?: string; danger?: boolean };
-
-function copyMarkdown() {
-  const note = useStore.getState().note;
-  if (note) navigator.clipboard.writeText(`# ${note.title}\n\n${note.body}`);
-}
 
 function groupsFor(id: string, pinned: boolean, trashed: boolean): Item[][] {
   if (trashed) {
@@ -23,8 +19,13 @@ function groupsFor(id: string, pinned: boolean, trashed: boolean): Item[][] {
       { label: "Duplicate", run: duplicateNote, keys: keyFor("duplicate-note") },
       { label: pinned ? "Unpin" : "Pin to Top", run: togglePin, keys: keyFor("pin") },
     ],
-    [{ label: "Copy as Markdown", run: copyMarkdown }],
+    [
+      { label: "Copy Note Link", run: copyNoteLink },
+      { label: "Copy Note URI", run: copyNoteUri },
+      { label: "Copy Note ID", run: copyNoteId },
+    ],
     [{ label: "Move to Trash", run: trashCurrent, keys: keyFor("trash-note"), danger: true }],
+    [{ label: "Copy as Markdown", run: copyMarkdown }],
   ];
 }
 

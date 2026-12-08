@@ -195,6 +195,16 @@ export async function openFromPalette(id: string) {
   await openNote(id);
 }
 
+export async function openNoteLink(id: string) {
+  try {
+    await api.getNote(id);
+  } catch {
+    return false;
+  }
+  await openFromPalette(id);
+  return true;
+}
+
 export async function setView(view: View) {
   set({ view });
   await loadNotes();

@@ -185,7 +185,7 @@ export function NoteList() {
         <NoteActions
           className="menu context-menu"
           close={closeMenu}
-          style={{ left: Math.min(menu.x, window.innerWidth - 236), top: Math.min(menu.y, window.innerHeight - 190) }}
+          style={{ left: Math.min(menu.x, window.innerWidth - 236), top: Math.min(menu.y, window.innerHeight - (trashed ? 80 : 410)) }}
         />
       )}
     </section>

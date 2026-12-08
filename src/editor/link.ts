@@ -2,9 +2,11 @@ import { StateField, type EditorState } from "@codemirror/state";
 import { showTooltip, type EditorView, type Tooltip } from "@codemirror/view";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { keyFor } from "../keymap";
+import { noteIdFromUri } from "../notelink";
+import { openNoteLink } from "../store";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
-const pattern = /\[[^\]]*\]\(([^)\s]+)[^)]*\)|(https?:\/\/[^\s<>)]+)/g;
+const pattern = /\[[^\]]*\]\(([^)\s]+)[^)]*\)|((?:https?:\/\/|venus:\/\/note\/)[^\s<>)]+)/g;
 
 export function linkAt(state: EditorState) {
   const head = state.selection.main.head;
@@ -17,6 +19,11 @@ export function linkAt(state: EditorState) {
 }
 
 function open(url: string) {
+  const id = noteIdFromUri(url);
+  if (id) {
+    void openNoteLink(id);
+    return;
+  }
   if (inTauri) openUrl(url).catch(console.error);
   else window.open(url, "_blank", "noreferrer");
 }
@@ -42,7 +49,8 @@ function tip(state: EditorState, prev: LinkTip | null): LinkTip | null {
       const dom = document.createElement("button");
       dom.className = "cm-link-tip";
       const key = keyFor("open-link");
-      dom.textContent = key ? `Open URL (${key})` : "Open URL";
+      const label = noteIdFromUri(url) ? "Open note" : "Open URL";
+      dom.textContent = key ? `${label} (${key})` : label;
       dom.onmousedown = (e) => {
         e.preventDefault();
         open(url);

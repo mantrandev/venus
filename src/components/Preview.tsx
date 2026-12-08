@@ -5,7 +5,9 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
-import { edit, useStore } from "../store";
+import { urlTransform } from "../export";
+import { noteIdFromUri } from "../notelink";
+import { edit, openNoteLink, useStore } from "../store";
 import { Icon } from "./icons";
 import { Mermaid } from "./Mermaid";
 
@@ -65,7 +67,20 @@ export const Preview = memo(function Preview({ body, readOnly }: { body: string;
     () => ({
       input: () => null,
       pre: ({ node, children }) => <CodeBlock node={node as HastNode | undefined}>{children}</CodeBlock>,
-      a: ({ node: _n, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
+      a: ({ node: _n, href, ...props }) => {
+        const id = href ? noteIdFromUri(href) : null;
+        if (!id) return <a {...props} href={href} target="_blank" rel="noreferrer" />;
+        return (
+          <a
+            {...props}
+            href={href}
+            onClick={(e) => {
+              e.preventDefault();
+              void openNoteLink(id);
+            }}
+          />
+        );
+      },
       li: ({ node, className, children, ...props }) => {
         const offset = node?.position?.start.offset;
         if (!className?.includes("task-list-item") || offset === undefined) {
@@ -96,7 +111,7 @@ export const Preview = memo(function Preview({ body, readOnly }: { body: string;
 
   const content = useMemo(
     () => (
-      <Markdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
+      <Markdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components} urlTransform={urlTransform}>
         {source}
       </Markdown>
     ),
