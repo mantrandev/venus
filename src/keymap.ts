@@ -1,4 +1,4 @@
-export type Scope = "global" | "sidebar" | "list" | "search" | "title" | "tags" | "editor" | "table" | "find" | "palette";
+export type Scope = "global" | "sidebar" | "list" | "search" | "title" | "tags" | "editor" | "table" | "suggest" | "find" | "palette";
 
 export interface Binding {
   command: string;
@@ -156,6 +156,11 @@ export const bindings: Binding[] = [
   row("redo", "editor", ["Mod+Shift+Z", "Mod+Y"]),
   row("undo-selection", "editor", "Mod+Alt+U"),
   row("redo-selection", "editor", "Shift+Mod+U"),
+
+  row("suggest-next", "suggest", "Down"),
+  row("suggest-prev", "suggest", "Up"),
+  row("suggest-accept", "suggest", ["Enter", "Tab"]),
+  row("suggest-close", "suggest", "Escape"),
 
   row("table-next-cell", "table", "Tab"),
   row("table-previous-cell", "table", "Shift+Tab"),

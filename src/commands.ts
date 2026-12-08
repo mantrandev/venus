@@ -1,3 +1,4 @@
+import { acceptCompletion, closeCompletion, moveCompletionSelection } from "@codemirror/autocomplete";
 import {
   closeSearchPanel,
   findNext,
@@ -346,6 +347,10 @@ export const commands: Record<string, Command> = {
     },
   },
   "body-to-title": { run: inEditor(bodyToTitle) },
+  "suggest-next": { run: inEditor(moveCompletionSelection(true)) },
+  "suggest-prev": { run: inEditor(moveCompletionSelection(false)) },
+  "suggest-accept": { run: inEditor(acceptCompletion) },
+  "suggest-close": { run: inEditor(closeCompletion) },
 
   ...Object.fromEntries(
     Object.entries({ ...editorCommands, ...tableCommands }).map(([id, cmd]) => [id, { title: editorTitles[id], run: inEditor(cmd) }]),
@@ -408,6 +413,8 @@ export function runCommand(id: string) {
 export function runEditorKey(view: EditorView, e: KeyboardEvent) {
   if (e.isComposing) return false;
   const scope = (e.target as Element).closest(".cm-search") ? "find" : "editor";
+  const suggest = scope === "editor" && ownedBy(e, "suggest");
+  if (suggest && commands[suggest].run(view) !== false) return true;
   const table = scope === "editor" && ownedBy(e, "table");
   if (table && commands[table].run(view) !== false) return true;
   const id = ownedBy(e, scope);

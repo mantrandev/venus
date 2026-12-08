@@ -101,7 +101,7 @@ export function Editor() {
         {viewMode !== "edit" && <Preview body={note.body} readOnly={trashed} />}
         {!trashed && !note.isTemplate && !note.body && viewMode !== "preview" && (
           <p className="hint">
-            Just start typing, or
+            Just start typing, press <kbd>/</kbd> for formatting, or
             <button onClick={() => runCommand("choose-template")}>
               Choose a template <kbd>{keyFor("choose-template")}</kbd>
             </button>

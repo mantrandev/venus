@@ -11,6 +11,7 @@ import { tags as t } from "@lezer/highlight";
 import { runEditorKey } from "../commands";
 import { codeBlocks } from "../editor/codeblock";
 import { linkTooltip } from "../editor/link";
+import { slashMenu } from "../editor/slash";
 import { pasteSpec } from "../editor/paste";
 import { edit, useStore } from "../store";
 
@@ -116,6 +117,36 @@ const theme = EditorView.theme({
   ".cm-dialog label": { color: "var(--text-3)", fontSize: "var(--text-s)", marginRight: "6px" },
   ".cm-dialog .cm-textfield": { width: "90px", marginLeft: "6px" },
   ".cm-tooltip": { border: "none", backgroundColor: "transparent" },
+  ".cm-tooltip.cm-tooltip-autocomplete": {
+    padding: "var(--space-2)",
+    border: "1px solid var(--border)",
+    borderRadius: "var(--radius-m)",
+    backgroundColor: "var(--bg-raised)",
+    boxShadow: "var(--shadow)",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { minWidth: "228px", maxHeight: "50vh", fontFamily: "var(--font-ui)", fontSize: "var(--text-m)" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > completion-section": {
+    display: "block",
+    padding: "var(--space-2) var(--space-5)",
+    border: "none",
+    fontSize: "var(--text-xs)",
+    fontWeight: "600",
+    color: "var(--text-3)",
+    opacity: "1",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
+    display: "flex",
+    alignItems: "center",
+    gap: "var(--space-6)",
+    height: "var(--control-s)",
+    padding: "0 var(--space-5)",
+    borderRadius: "var(--radius-s)",
+    color: "var(--text-2)",
+    cursor: "pointer",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--bg-selected)", color: "var(--text)" },
+  ".cm-completionMatchedText": { textDecoration: "none", color: "var(--accent)" },
+  ".cm-completionDetail": { marginLeft: "auto", fontFamily: "var(--font-mono)", fontSize: "var(--text-s)", fontStyle: "normal", color: "var(--text-3)" },
   ".cm-link-tip": {
     padding: "var(--space-1) var(--space-4)",
     border: "1px solid var(--border)",
@@ -191,6 +222,7 @@ export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; va
           syntaxHighlighting(highlight),
           codeBlocks,
           linkTooltip,
+          slashMenu,
           EditorView.scrollMargins.of(() => ({ top: 24, bottom: 24 })),
           indentOnInput(),
           closeBrackets(),
