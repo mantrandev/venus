@@ -89,6 +89,8 @@ const notes: Note[] = (
 
 const order = notes.map((n) => n.id);
 
+const deletedNotebooks = new Set<string>();
+
 const settings = new Map<string, string>();
 
 function snippet(body: string) {
@@ -121,7 +123,7 @@ function summary({ body: _b, createdAt: _c, ...rest }: Note): NoteSummary {
 
 const memory: Record<string, (a: any) => unknown> = {
   list_notebooks: () =>
-    notebooks.map((nb) => {
+    notebooks.filter((nb) => !deletedNotebooks.has(nb.id)).map((nb) => {
       const ids = descendants(nb.id);
       return { ...nb, noteCount: live().filter((n) => n.notebookId && ids.includes(n.notebookId)).length };
     }),
@@ -159,7 +161,7 @@ const memory: Record<string, (a: any) => unknown> = {
   delete_notebook: ({ id }) => {
     const ids = descendants(id);
     for (const n of notes) if (n.notebookId && ids.includes(n.notebookId)) n.deletedAt ??= Date.now();
-    for (const nid of ids) notebooks.splice(notebooks.findIndex((nb) => nb.id === nid), 1);
+    for (const nid of ids) deletedNotebooks.add(nid);
   },
   list_notes: ({ filter }: { filter: NoteFilter }) => {
     const ids = filter.notebookId ? descendants(filter.notebookId) : null;
@@ -216,7 +218,9 @@ const memory: Record<string, (a: any) => unknown> = {
     find(notes, id).deletedAt = Date.now();
   },
   restore_note: ({ id }) => {
-    find(notes, id).deletedAt = null;
+    const note = find(notes, id);
+    note.deletedAt = null;
+    for (let nb = notebooks.find((x) => x.id === note.notebookId); nb; nb = notebooks.find((x) => x.id === nb!.parentId)) deletedNotebooks.delete(nb.id);
   },
   delete_note_forever: ({ id }) => {
     notes.splice(notes.indexOf(find(notes, id)), 1);

@@ -296,7 +296,7 @@ fn notebook_delete_moves_notes_to_trash() {
     want.sort();
     assert_eq!(trashed, want);
     assert!(db.get_note(&r).unwrap().summary.deleted_at.is_some());
-    assert_eq!(db.get_note(&r).unwrap().summary.notebook_id, None);
+    assert_eq!(db.get_note(&r).unwrap().summary.notebook_id, Some(root.id.clone()));
     assert_eq!(db.get_note(&k).unwrap().summary.deleted_at, None);
     assert!(matches!(db.delete_notebook(&root.id), Err(Error::NotFound(_))));
 }
@@ -492,11 +492,11 @@ fn migrates_v1_database_in_place() {
     };
     {
         let conn = rusqlite::Connection::open(&path).unwrap();
-        conn.execute_batch("ALTER TABLE notes DROP COLUMN is_template; ALTER TABLE notes DROP COLUMN position; ALTER TABLE notebooks DROP COLUMN icon; DROP TABLE files; PRAGMA user_version = 1").unwrap();
+        conn.execute_batch("ALTER TABLE notes DROP COLUMN is_template; ALTER TABLE notes DROP COLUMN position; ALTER TABLE notebooks DROP COLUMN icon; ALTER TABLE notebooks DROP COLUMN deleted_at; DROP TABLE files; PRAGMA user_version = 1").unwrap();
     }
     let db = Db::open(&path).unwrap();
     let version: i64 = rusqlite::Connection::open(&path).unwrap().query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 5);
+    assert_eq!(version, 6);
     let notes = db.list_notes(&NoteFilter::default()).unwrap();
     let manual = db.list_notes(&NoteFilter { sort: Some(Sort::Manual), ..Default::default() }).unwrap();
     assert_eq!(ids(&manual), ids(&notes));
@@ -719,3 +719,44 @@ fn opening_releases_files_no_note_holds() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+#[test]
+fn restoring_a_note_brings_back_its_deleted_notebooks() {
+    let mut db = db();
+    let names = |db: &Db| -> Vec<String> {
+        let mut names: Vec<String> = db.list_notebooks().unwrap().into_iter().map(|b| b.name).collect();
+        names.sort();
+        names
+    };
+    let root = db.create_notebook("Root", None).unwrap();
+    let child = db.create_notebook("Child", Some(&root.id)).unwrap();
+    let side = db.create_notebook("Side", Some(&root.id)).unwrap();
+    let empty = db.create_notebook("Empty", None).unwrap();
+    let r = note(&mut db, Some(&root.id), "r", "");
+    let c = note(&mut db, Some(&child.id), "c", "");
+    let s = note(&mut db, Some(&side.id), "s", "");
+
+    db.delete_notebook(&empty.id).unwrap();
+    db.delete_notebook(&root.id).unwrap();
+    assert_eq!(names(&db), ["Inbox"]);
+
+    db.restore_note(&c).unwrap();
+    assert_eq!(names(&db), ["Child", "Inbox", "Root"]);
+    assert_eq!(db.get_note(&c).unwrap().summary.notebook_id, Some(child.id.clone()));
+    assert_eq!(db.get_note(&c).unwrap().summary.deleted_at, None);
+    assert!(db.get_note(&r).unwrap().summary.deleted_at.is_some());
+    let counts: Vec<i64> = db.list_notebooks().unwrap().into_iter().filter(|b| b.name != "Inbox").map(|b| b.note_count).collect();
+    assert_eq!(counts, [1, 1]);
+
+    db.restore_note(&r).unwrap();
+    assert_eq!(db.get_note(&r).unwrap().summary.notebook_id, Some(root.id.clone()));
+    assert_eq!(names(&db), ["Child", "Inbox", "Root"]);
+
+    db.delete_note_forever(&s).unwrap();
+    db.delete_notebook(&root.id).unwrap();
+    db.restore_note(&r).unwrap();
+    assert_eq!(names(&db), ["Inbox", "Root"]);
+    db.delete_note_forever(&c).unwrap();
+    db.restore_note(&r).unwrap();
+    assert_eq!(names(&db), ["Inbox", "Root"]);
+    assert!(db.create_notebook("New", Some(&root.id)).is_ok());
+}

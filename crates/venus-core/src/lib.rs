@@ -219,6 +219,8 @@ UPDATE notes SET position = r.p
 
 const SCHEMA_V5: &str = "CREATE TABLE files(id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, created_at INTEGER NOT NULL);";
 
+const SCHEMA_V6: &str = "ALTER TABLE notebooks ADD COLUMN deleted_at INTEGER;";
+
 const WELCOME_TITLE: &str = "Welcome to Venus";
 const WELCOME_BODY: &str = "Venus keeps your notes in Markdown on this computer.
 
@@ -408,6 +410,17 @@ fn delete_unused_files(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+fn delete_empty_deleted_notebooks(tx: &Transaction) -> Result<()> {
+    while tx.execute(
+        "DELETE FROM notebooks WHERE deleted_at IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM notes n WHERE n.notebook_id = notebooks.id)
+           AND NOT EXISTS (SELECT 1 FROM notebooks c WHERE c.parent_id = notebooks.id)",
+        [],
+    )? > 0
+    {}
+    Ok(())
+}
+
 fn delete_unused_tags(tx: &Transaction) -> Result<()> {
     tx.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)", [])?;
     Ok(())
@@ -430,7 +443,7 @@ impl Db {
         conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
         conn.execute_batch("PRAGMA foreign_keys = ON")?;
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version < 5 {
+        if version < 6 {
             let tx = conn.transaction()?;
             if version < 1 {
                 tx.execute_batch(SCHEMA_V1)?;
@@ -444,12 +457,15 @@ impl Db {
             if version < 4 {
                 tx.execute_batch(SCHEMA_V4)?;
             }
-            tx.execute_batch(SCHEMA_V5)?;
+            if version < 5 {
+                tx.execute_batch(SCHEMA_V5)?;
+            }
+            tx.execute_batch(SCHEMA_V6)?;
             if version < 1 {
                 let inbox = insert_notebook(&tx, "Inbox", None)?;
                 insert_note(&tx, Some(&inbox), WELCOME_TITLE, WELCOME_BODY, false)?;
             }
-            tx.execute_batch("PRAGMA user_version = 5")?;
+            tx.execute_batch("PRAGMA user_version = 6")?;
             tx.commit()?;
         }
         delete_unused_files(&conn)?;
@@ -464,7 +480,7 @@ impl Db {
              )
              SELECT b.id, b.name, b.parent_id, b.position, b.icon,
                (SELECT count(*) FROM tree JOIN notes n ON n.notebook_id = tree.id WHERE tree.root = b.id AND n.deleted_at IS NULL AND NOT n.is_template)
-             FROM notebooks b ORDER BY b.position, b.name",
+             FROM notebooks b WHERE b.deleted_at IS NULL ORDER BY b.position, b.name",
         )?;
         let rows = stmt.query_map([], |r| {
             Ok(Notebook {
@@ -581,9 +597,14 @@ impl Db {
             &format!("UPDATE notes SET deleted_at = ? WHERE deleted_at IS NULL AND notebook_id IN ({DESCENDANTS})"),
             params![now(), id],
         )?;
-        if tx.execute("DELETE FROM notebooks WHERE id = ?", [id])? == 0 {
+        if tx.execute("UPDATE notebooks SET deleted_at = ?1 WHERE id = ?2 AND deleted_at IS NULL", params![now(), id])? == 0 {
             return Err(Error::NotFound("notebook"));
         }
+        tx.execute(
+            &format!("UPDATE notebooks SET deleted_at = ?1 WHERE deleted_at IS NULL AND id IN ({DESCENDANTS})"),
+            params![now(), id],
+        )?;
+        delete_empty_deleted_notebooks(&tx)?;
         tx.commit()?;
         Ok(())
     }
@@ -728,7 +749,16 @@ impl Db {
     }
 
     pub fn restore_note(&mut self, id: &str) -> Result<()> {
-        self.set_deleted_at(id, None)
+        self.set_deleted_at(id, None)?;
+        self.conn.execute(
+            "WITH RECURSIVE up(id) AS (
+               SELECT notebook_id FROM notes WHERE id = ?
+               UNION SELECT b.parent_id FROM notebooks b JOIN up ON b.id = up.id
+             )
+             UPDATE notebooks SET deleted_at = NULL WHERE id IN (SELECT id FROM up)",
+            [id],
+        )?;
+        Ok(())
     }
 
     pub fn delete_note_forever(&mut self, id: &str) -> Result<()> {
@@ -745,6 +775,7 @@ impl Db {
             )?;
         }
         delete_unused_tags(&tx)?;
+        delete_empty_deleted_notebooks(&tx)?;
         tx.commit()?;
         Ok(())
     }
