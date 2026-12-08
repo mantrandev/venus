@@ -28,6 +28,7 @@ export const api = {
   trashNote: (id: string) => call<void>("trash_note", { id }),
   restoreNote: (id: string) => call<void>("restore_note", { id }),
   deleteNoteForever: (id: string) => call<void>("delete_note_forever", { id }),
+  emptyTrash: () => call<void>("empty_trash"),
   listTags: () => call<TagCount[]>("list_tags"),
   getCounts: () => call<Counts>("get_counts"),
   getSetting: (key: string) => call<string | null>("get_setting", { key }),
@@ -221,6 +222,9 @@ const memory: Record<string, (a: any) => unknown> = {
     const note = find(notes, id);
     note.deletedAt = null;
     for (let nb = notebooks.find((x) => x.id === note.notebookId); nb; nb = notebooks.find((x) => x.id === nb!.parentId)) deletedNotebooks.delete(nb.id);
+  },
+  empty_trash: () => {
+    for (const n of notes.filter((x) => x.deletedAt !== null)) notes.splice(notes.indexOf(n), 1);
   },
   delete_note_forever: ({ id }) => {
     notes.splice(notes.indexOf(find(notes, id)), 1);

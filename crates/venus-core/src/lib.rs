@@ -421,6 +421,21 @@ fn delete_empty_deleted_notebooks(tx: &Transaction) -> Result<()> {
     Ok(())
 }
 
+fn delete_note(tx: &Transaction, id: &str) -> Result<()> {
+    let body: String = tx
+        .query_row("SELECT body FROM notes WHERE id = ?", [id], |r| r.get(0))
+        .optional()?
+        .ok_or(Error::NotFound("note"))?;
+    tx.execute("DELETE FROM notes WHERE id = ?", [id])?;
+    for file in file_ids(&body) {
+        tx.execute(
+            "DELETE FROM files WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM notes WHERE instr(body, ?2) > 0)",
+            params![file, format!("{FILE_URI}{file}")],
+        )?;
+    }
+    Ok(())
+}
+
 fn delete_unused_tags(tx: &Transaction) -> Result<()> {
     tx.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)", [])?;
     Ok(())
@@ -763,16 +778,21 @@ impl Db {
 
     pub fn delete_note_forever(&mut self, id: &str) -> Result<()> {
         let tx = self.conn.transaction()?;
-        let body: String = tx
-            .query_row("SELECT body FROM notes WHERE id = ?", [id], |r| r.get(0))
-            .optional()?
-            .ok_or(Error::NotFound("note"))?;
-        tx.execute("DELETE FROM notes WHERE id = ?", [id])?;
-        for file in file_ids(&body) {
-            tx.execute(
-                "DELETE FROM files WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM notes WHERE instr(body, ?2) > 0)",
-                params![file, format!("{FILE_URI}{file}")],
-            )?;
+        delete_note(&tx, id)?;
+        delete_unused_tags(&tx)?;
+        delete_empty_deleted_notebooks(&tx)?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn empty_trash(&mut self) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        let ids: Vec<String> = tx
+            .prepare("SELECT id FROM notes WHERE deleted_at IS NOT NULL")?
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        for id in &ids {
+            delete_note(&tx, id)?;
         }
         delete_unused_tags(&tx)?;
         delete_empty_deleted_notebooks(&tx)?;

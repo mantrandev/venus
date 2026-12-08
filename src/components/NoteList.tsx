@@ -3,7 +3,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useShallow } from "zustand/react/shallow";
 import { keyFor } from "../keymap";
 import { dragToReorder } from "../drag";
-import { deleteForever, dropNote, newNote, openNote, restoreNote, setQuery, toggleSidebar, useStore } from "../store";
+import { deleteForever, dropNote, emptyTrash, newNote, openNote, restoreNote, setQuery, toggleSidebar, useStore } from "../store";
 import type { NoteSummary } from "../types";
 import { Icon } from "./icons";
 import { NoteActions } from "./NoteMenu";
@@ -105,6 +105,8 @@ export function NoteList() {
   }, [openIndex]);
 
   const [menu, setMenu] = useState<RowMenu | null>(null);
+  const [emptying, setEmptying] = useState(false);
+  useEffect(() => setEmptying(false), [trashed, notes.length]);
   const closeMenu = useCallback(() => setMenu(null), []);
   const empty = query.trim() ? `No results for “${query.trim()}”` : trashed ? "Trash is empty" : "No notes";
 
@@ -135,6 +137,19 @@ export function NoteList() {
         </label>
         <SortMenu />
       </div>
+      {trashed && notes.length > 0 && !query.trim() && (
+        <div className="trash-bar">
+          <span>{emptying ? `Delete ${notes.length} ${notes.length === 1 ? "note" : "notes"} forever?` : `${notes.length} ${notes.length === 1 ? "note" : "notes"}`}</span>
+          {emptying && (
+            <button className="btn" onClick={() => setEmptying(false)}>
+              Cancel
+            </button>
+          )}
+          <button className="btn danger" onClick={() => (emptying ? emptyTrash() : setEmptying(true))}>
+            {emptying ? "Delete" : "Empty Trash"}
+          </button>
+        </div>
+      )}
       <div
         className="items"
         ref={scroller}

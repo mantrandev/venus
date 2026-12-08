@@ -82,6 +82,11 @@ async fn restore_note(db: DbState<'_>, id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn empty_trash(db: DbState<'_>) -> Result<(), String> {
+    with(db, |d| d.empty_trash())
+}
+
+#[tauri::command]
 async fn delete_note_forever(db: DbState<'_>, id: String) -> Result<(), String> {
     with(db, |d| d.delete_note_forever(&id))
 }
@@ -168,6 +173,7 @@ pub fn run() {
             trash_note,
             restore_note,
             delete_note_forever,
+            empty_trash,
             list_tags,
             get_counts,
             get_setting,

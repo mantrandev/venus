@@ -266,6 +266,13 @@ export const trashNote = (id: string) => removeFromList(id, api.trashNote);
 export const restoreNote = (id: string) => removeFromList(id, api.restoreNote);
 export const deleteForever = (id: string) => removeFromList(id, api.deleteNoteForever);
 
+export async function emptyTrash() {
+  await flush();
+  await api.emptyTrash();
+  if (get().note?.deletedAt != null) set({ note: null });
+  await Promise.all([refreshSide(), loadNotes()]);
+}
+
 export function trashCurrent() {
   const note = get().note;
   if (note && note.deletedAt === null) return trashNote(note.id);

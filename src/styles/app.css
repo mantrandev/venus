@@ -94,6 +94,9 @@ input:focus-visible { outline: none; }
 .search input { flex: 1; min-width: 0; height: 100%; color: var(--text); }
 .search input::-webkit-search-cancel-button { display: none; }
 .pal kbd { font-family: var(--font-ui); font-size: var(--text-xs); padding: 1px 5px; border-radius: var(--radius-xs); border: 1px solid var(--border); color: var(--text-3); }
+.trash-bar { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-5) var(--space-4); flex: none; font-size: var(--text-s); color: var(--text-3); }
+.trash-bar span { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trash-bar .btn { flex: none; }
 .items { overflow: auto; padding: 0 var(--space-4) var(--space-4); flex: 1; outline: none; }
 .items:focus-visible .item.on { box-shadow: inset 0 0 0 1px var(--accent); }
 .vrow { position: absolute; top: 0; left: 0; right: 0; padding-bottom: var(--space-1); }

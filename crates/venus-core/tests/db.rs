@@ -760,3 +760,30 @@ fn restoring_a_note_brings_back_its_deleted_notebooks() {
     assert_eq!(names(&db), ["Inbox", "Root"]);
     assert!(db.create_notebook("New", Some(&root.id)).is_ok());
 }
+
+#[test]
+fn empty_trash_deletes_every_trashed_note_and_what_only_they_held() {
+    let mut db = db();
+    let gone = db.create_notebook("Gone", None).unwrap();
+    let only_trash = db.add_file(PNG).unwrap();
+    let shared = db.add_file(PNG).unwrap();
+    let live = image(&mut db, None, &[&shared]);
+    let a = image(&mut db, Some(&gone.id), &[&only_trash, &shared]);
+    let b = note(&mut db, None, "b", "");
+    db.update_note(&b, NotePatch { tags: Some(vec!["temp".into()]), ..Default::default() }).unwrap();
+    let template_id = template(&mut db, None, "t", "");
+    db.delete_notebook(&gone.id).unwrap();
+    db.trash_note(&b).unwrap();
+    db.trash_note(&template_id).unwrap();
+
+    db.empty_trash().unwrap();
+    assert!(db.list_notes(&NoteFilter { trashed: Some(true), ..Default::default() }).unwrap().is_empty());
+    assert!(matches!(db.get_note(&a), Err(Error::NotFound(_))));
+    assert!(matches!(db.get_note(&template_id), Err(Error::NotFound(_))));
+    assert!(db.get_note(&live).is_ok());
+    assert!(matches!(db.get_file(&only_trash), Err(Error::NotFound(_))));
+    assert!(db.get_file(&shared).is_ok());
+    assert!(db.list_tags().unwrap().is_empty());
+    assert_eq!(db.get_counts().unwrap().trash, 0);
+    db.empty_trash().unwrap();
+}
