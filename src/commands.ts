@@ -33,7 +33,7 @@ import { openLink } from "./editor/link";
 import { editorCommands } from "./editor/markdown-commands";
 import { tableCommands } from "./editor/table";
 import { bindings, isMac, ownedBy, resolve, type Scope } from "./keymap";
-import { copyHtml, copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri } from "./noteActions";
+import { copyHtml, copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri, exportHtml, exportMarkdown } from "./noteActions";
 import {
   changeFontSize,
   deleteForever,
@@ -300,8 +300,10 @@ export const commands: Record<string, Command> = {
   "copy-note-link": { title: "Copy note link", run: copyNoteLink },
   "copy-note-uri": { title: "Copy note URI", run: copyNoteUri },
   "copy-note-id": { title: "Copy note ID", run: copyNoteId },
+  "export-html": { title: "Export as HTML", run: exportHtml },
   "copy-html": { title: "Copy as HTML", run: () => copyHtml(false) },
   "copy-simple-html": { title: "Copy as simple HTML", run: () => copyHtml(true) },
+  "export-markdown": { title: "Export as Markdown", run: exportMarkdown },
   "copy-markdown": { title: "Copy as Markdown", run: copyMarkdown },
   "restore-note": { title: "Restore note", run: () => inTrash(restoreNote) },
   "delete-forever": { title: "Delete note forever", run: () => inTrash(deleteForever) },

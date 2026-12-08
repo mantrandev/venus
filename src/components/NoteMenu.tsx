@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { keyFor } from "../keymap";
-import { copyHtml, copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri } from "../noteActions";
+import { copyHtml, copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri, exportHtml, exportMarkdown } from "../noteActions";
 import { deleteForever, duplicateNote, restoreNote, setPalette, togglePin, trashCurrent, useStore } from "../store";
 import { Icon } from "./icons";
 
@@ -26,8 +26,10 @@ function groupsFor(id: string, pinned: boolean, trashed: boolean): Item[][] {
     ],
     [{ label: "Move to Trash", run: trashCurrent, keys: keyFor("trash-note"), danger: true }],
     [
+      { label: "Export as HTML…", run: exportHtml },
       { label: "Copy as HTML", run: () => copyHtml(false) },
       { label: "Copy as Simple HTML", run: () => copyHtml(true) },
+      { label: "Export as Markdown…", run: exportMarkdown },
       { label: "Copy as Markdown", run: copyMarkdown },
     ],
   ];

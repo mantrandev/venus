@@ -32,6 +32,7 @@ export const api = {
   getCounts: () => call<Counts>("get_counts"),
   getSetting: (key: string) => call<string | null>("get_setting", { key }),
   setSetting: (key: string, value: string) => call<void>("set_setting", { key, value }),
+  saveTextFile: (name: string, contents: string) => call<boolean>("save_text_file", { name, contents }),
 };
 
 type NotebookRow = Omit<Notebook, "noteCount">;
@@ -226,5 +227,13 @@ const memory: Record<string, (a: any) => unknown> = {
   get_setting: ({ key }) => settings.get(key) ?? null,
   set_setting: ({ key, value }) => {
     settings.set(key, value);
+  },
+  save_text_file: ({ name, contents }) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([contents]));
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    return true;
   },
 };

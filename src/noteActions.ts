@@ -1,4 +1,5 @@
-import { article, noteMarkdown, page } from "./export";
+import { api } from "./api";
+import { article, fileName, noteMarkdown, page } from "./export";
 import { noteLink, noteUri } from "./notelink";
 import { useStore } from "./store";
 import exportCss from "./styles/export.css?inline";
@@ -31,4 +32,39 @@ export function copyHtml(simple: boolean) {
   if (!note) return false;
   const content = article(note.title, note.body);
   return copyRich(simple ? content : page(note.title, content, pageCss));
+}
+
+async function withDiagrams(html: string) {
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  const blocks = [...box.querySelectorAll("pre > code.language-mermaid")];
+  if (!blocks.length) return html;
+  const { default: mermaid } = await import("mermaid");
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "default", fontFamily: "inherit" });
+  for (const [i, code] of blocks.entries()) {
+    const id = `exportmmd${i}`;
+    try {
+      const { svg } = await mermaid.render(id, code.textContent ?? "");
+      const figure = document.createElement("div");
+      figure.className = "mermaid";
+      figure.innerHTML = svg;
+      code.parentElement!.replaceWith(figure);
+    } catch {
+      document.getElementById(`d${id}`)?.remove();
+    }
+  }
+  return box.innerHTML;
+}
+
+export function exportMarkdown() {
+  const note = current();
+  if (!note) return false;
+  return api.saveTextFile(fileName(note.title, "md"), noteMarkdown(note.title, note.body));
+}
+
+export async function exportHtml() {
+  const note = current();
+  if (!note) return false;
+  const content = await withDiagrams(article(note.title, note.body));
+  return api.saveTextFile(fileName(note.title, "html"), page(note.title, content, pageCss));
 }

@@ -1,6 +1,7 @@
 use std::sync::Mutex;
 
 use tauri::{Manager, State};
+use tauri_plugin_dialog::DialogExt;
 use venus_core::{Counts, Db, Note, NoteFilter, NotePatch, NoteSummary, Notebook, TagCount};
 
 type DbState<'a> = State<'a, Mutex<Db>>;
@@ -105,10 +106,22 @@ async fn set_setting(db: DbState<'_>, key: String, value: String) -> Result<(), 
     with(db, |d| d.set_setting(&key, &value))
 }
 
+#[tauri::command]
+async fn save_text_file(window: tauri::WebviewWindow, name: String, contents: String) -> Result<bool, String> {
+    let picked = window.dialog().file().set_parent(&window).set_file_name(name).blocking_save_file();
+    let Some(file) = picked else {
+        return Ok(false);
+    };
+    let path = file.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(path, contents).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -135,7 +148,8 @@ pub fn run() {
             list_tags,
             get_counts,
             get_setting,
-            set_setting
+            set_setting,
+            save_text_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
