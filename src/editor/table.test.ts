@@ -102,6 +102,24 @@ describe("table structure", () => {
   });
 });
 
+describe("adding a column and deleting a row", () => {
+  it("inserts a column to the right of the current one", () => {
+    expect(run(at("a |"), t["table-insert-column"])).toBe(lines("| a   | ‸    | bb  |", "| --- | --- | :-: |", "| ccc |     |  d  |"));
+    expect(run(at("d |"), t["table-insert-column"])).toBe(lines("| a   | bb  |     |", "| --- | :-: | --- |", "| ccc |  d  | ‸    |"));
+  });
+
+  it("deletes the current row and stays in the same column", () => {
+    expect(run(lines("| a | bb |", "| --- | :-: |", "| c‸ | d |", "| e | f |"), t["table-delete-row"])).toBe(
+      lines("| a   | bb  |", "| --- | :-: |", "| «e»   |  f  |"),
+    );
+    expect(run(at("d |"), t["table-delete-row"])).toBe(lines("| a   | «bb»  |", "| --- | :-: |"));
+  });
+
+  it("keeps the header row", () => {
+    expect(t["table-delete-row"]({ state: make(at("bb")), dispatch: () => {} })).toBe(false);
+  });
+});
+
 describe("a header line without a delimiter row", () => {
   it("adds columns on Tab without a delimiter row", () => {
     expect(run("| h1‸", t["table-next-cell"])).toBe("| h1  | ‸    |");

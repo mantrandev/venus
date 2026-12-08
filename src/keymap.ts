@@ -180,6 +180,8 @@ export const bindings: Binding[] = [
   row("table-column-left", "table", "Mod+Alt+Shift+Left"),
   row("table-column-right", "table", "Mod+Alt+Shift+Right"),
   row("table-delete-column", "table", "Mod+Alt+Backspace"),
+  row("table-insert-column", "table", "Mod+Alt+Enter"),
+  row("table-delete-row", "table", "Mod+Shift+Backspace"),
 
   row("find", "editor", "Mod+F"),
   row("replace", "editor", "Mod+Alt+F"),

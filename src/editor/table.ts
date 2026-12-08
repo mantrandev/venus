@@ -188,6 +188,17 @@ export const moveColumn = (d: number) =>
     return { ...t, rows: t.rows.map((r) => swap(r, t.col, to)), aligns: swap(t.aligns, t.col, to), col: to };
   });
 
+export const insertColumn = tableCommand((t) => {
+  const put = <T>(list: T[], x: T) => [...list.slice(0, t.col + 1), x, ...list.slice(t.col + 1)];
+  return moveTo({ ...t, rows: t.rows.map((r) => put(r, "")), aligns: put<Align>(t.aligns, "none") }, t.row, t.col + 1);
+});
+
+export const deleteRow = tableCommand((t) => {
+  if (t.row < 1) return null;
+  const rows = t.rows.filter((_, r) => r !== t.row);
+  return moveTo({ ...t, rows }, Math.min(t.row, rows.length - 1), t.col);
+});
+
 export const deleteColumn = tableCommand((t) => {
   if (t.aligns.length < 2) return null;
   const drop = <T>(list: T[]) => list.filter((_, c) => c !== t.col);
@@ -224,4 +235,6 @@ export const tableCommands: Record<string, StateCommand> = {
   "table-column-left": moveColumn(-1),
   "table-column-right": moveColumn(1),
   "table-delete-column": deleteColumn,
+  "table-insert-column": insertColumn,
+  "table-delete-row": deleteRow,
 };

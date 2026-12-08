@@ -226,6 +226,8 @@ const editorTitles: Record<string, string> = {
   "table-column-left": "Table: move column left",
   "table-column-right": "Table: move column right",
   "table-delete-column": "Table: delete column",
+  "table-insert-column": "Table: insert column",
+  "table-delete-row": "Table: delete row",
 };
 
 export const commands: Record<string, Command> = {
