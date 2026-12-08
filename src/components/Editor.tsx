@@ -1,19 +1,13 @@
 import { runCommand } from "../commands";
 import { keyFor } from "../keymap";
-import { edit, setPalette, setViewMode, toggleDistractionFree, useStore, type ViewMode } from "../store";
+import { edit, setPalette, toggleDistractionFree, toggleViewMode, useStore } from "../store";
 import type { Notebook } from "../types";
-import { Icon, notebookIcon, type IconName } from "./icons";
+import { Icon, notebookIcon } from "./icons";
 import { NoteMenu } from "./NoteMenu";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { Preview } from "./Preview";
 import { StatusMenu } from "./StatusMenu";
 import { TagInput } from "./TagInput";
-
-const modes: [ViewMode, string, IconName][] = [
-  ["edit", "Edit", "pencil"],
-  ["split", "Split", "split"],
-  ["preview", "Preview", "eye"],
-];
 
 function path(notebooks: Notebook[], id: string | null): string[] {
   const nb = notebooks.find((n) => n.id === id);
@@ -47,6 +41,8 @@ export function Editor() {
   }
 
   const trashed = note.deletedAt !== null;
+  const viewing = viewMode === "preview";
+  const viewLabel = viewing ? "Viewing. Switch to editing" : "Editing. Switch to preview";
   const nbPath = path(notebooks, note.notebookId);
   const crumb = trashed ? ["Trash"] : nbPath.length ? nbPath : ["Notes"];
 
@@ -62,19 +58,24 @@ export function Editor() {
             <Icon name="forward" />
           </button>
         </div>
-        <div className="seg" role="group" aria-label="View mode" title={`Preview ${keyFor("toggle-preview")}, side by side ${keyFor("toggle-split")}`}>
-          {modes.map(([mode, label, icon]) => (
-            <button key={mode} className={viewMode === mode ? "on" : undefined} aria-pressed={viewMode === mode} aria-label={label} title={label} onClick={() => setViewMode(mode)}>
-              <Icon name={icon} />
-            </button>
-          ))}
-        </div>
         <div className="ed-actions" data-tauri-drag-region>
           {saveState === "error" && (
             <span className="save-error" role="alert">
               Not saved
             </span>
           )}
+          <button className="iconbtn" aria-label={viewLabel} title={`${viewLabel} (${keyFor("toggle-preview")})`} onClick={() => toggleViewMode("preview")}>
+            <Icon name={viewing ? "eye" : "pencil"} />
+          </button>
+          <button
+            className={viewMode === "split" ? "iconbtn on" : "iconbtn"}
+            aria-label="Side by side"
+            aria-pressed={viewMode === "split"}
+            title={`Side by side (${keyFor("toggle-split")})`}
+            onClick={() => toggleViewMode("split")}
+          >
+            <Icon name="split" />
+          </button>
           <NoteMenu />
         </div>
       </div>

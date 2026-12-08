@@ -62,7 +62,7 @@ body { overflow: auto; user-select: text; -webkit-user-select: text; background:
     <div class="sw"><i style="background:var(--bg-sidebar)"></i><b>bg-sidebar</b><span>Sidebar, furthest back</span></div>
     <div class="sw"><i style="background:var(--bg-list)"></i><b>bg-list</b><span>Note list</span></div>
     <div class="sw"><i style="background:var(--bg-editor)"></i><b>bg-editor</b><span>Editor, the content surface</span></div>
-    <div class="sw"><i style="background:var(--bg-raised)"></i><b>bg-raised</b><span>Menus, palette, active segment</span></div>
+    <div class="sw"><i style="background:var(--bg-raised)"></i><b>bg-raised</b><span>Menus, palette</span></div>
     <div class="sw"><i style="background:var(--bg-hover)"></i><b>bg-hover</b><span>Hover, fields, chips</span></div>
     <div class="sw"><i style="background:var(--bg-selected)"></i><b>bg-selected</b><span>Selected row</span></div>
     <div class="sw"><i style="background:var(--border)"></i><b>border</b><span>1 px separators</span></div>
@@ -133,16 +133,13 @@ body { overflow: auto; user-select: text; -webkit-user-select: text; background:
 
   <h2>Components</h2>
   <p>Rendered with the app's own classes.</p>
-  <h3>Toolbar buttons, view switch, status pill</h3>
+  <h3>Toolbar buttons, status pill</h3>
   <div class="stage">
     <button class="iconbtn" title="Toggle sidebar"><svg class="ico" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10"/></svg></button>
     <button class="iconbtn" title="New note"><svg class="ico" viewBox="0 0 16 16"><path d="M7.5 3H4a1.5 1.5 0 00-1.5 1.5V12A1.5 1.5 0 004 13.5h7.5A1.5 1.5 0 0013 12V8.5"/><path d="M11.8 2.4l1.8 1.8L8.5 9.3l-2.2.4.4-2.2z"/></svg></button>
     <button class="iconbtn pinned" title="Pinned"><svg class="ico" viewBox="0 0 16 16"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg></button>
-    <div class="seg" style="margin-left:0">
-      <button title="Edit"><svg class="ico" viewBox="0 0 16 16"><path d="M10.5 3l2.5 2.5L6 12.5H3.5V10z"/></svg></button>
-      <button class="on" title="Split"><svg class="ico" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></svg></button>
-      <button title="Preview"><svg class="ico" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg></button>
-    </div>
+    <button class="iconbtn" title="Editing"><svg class="ico" viewBox="0 0 16 16"><path d="M10.5 3l2.5 2.5L6 12.5H3.5V10z"/></svg></button>
+    <button class="iconbtn" title="Side by side"><svg class="ico" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></svg></button>
     <button class="pill"><svg class="st st-active" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.6 5.3v5.4L11 8z" fill="currentColor"/></svg>Active</button>
     <button class="btn">Restore</button>
     <button class="btn danger">Delete forever</button>
