@@ -1,11 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { search } from "@codemirror/search";
-import { Compartment, EditorState, Prec } from "@codemirror/state";
+import { Compartment, EditorState, Prec, type StateEffect } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { runEditorKey } from "../commands";
@@ -189,17 +189,23 @@ const highlight = HighlightStyle.define([
 const editable = new Compartment();
 const readOnlyExt = (readOnly: boolean) => [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
 
+let parked: { noteId: string; doc: string; anchor: number; head: number; scroll: StateEffect<unknown>; focused: boolean } | null = null;
+
 export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; value: string; readOnly: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const emitted = useRef(value);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     emitted.current = value;
+    const back = parked?.noteId === noteId ? parked : null;
+    parked = null;
     const v = new EditorView({
       parent: host.current!,
+      scrollTo: back?.doc === value ? back.scroll : undefined,
       state: EditorState.create({
         doc: value,
+        selection: back ? { anchor: Math.min(back.anchor, value.length), head: Math.min(back.head, value.length) } : undefined,
         extensions: [
           history(),
           drawSelection(),
@@ -248,7 +254,10 @@ export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; va
       }),
     });
     view.current = v;
+    if (back?.focused) v.focus();
     return () => {
+      const { anchor, head } = v.state.selection.main;
+      parked = { noteId, doc: v.state.doc.toString(), anchor, head, scroll: v.scrollSnapshot(), focused: v.hasFocus };
       v.destroy();
       view.current = null;
     };
