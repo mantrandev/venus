@@ -109,6 +109,7 @@ describe("line formatting", () => {
   it("horizontal rule goes below the line", () => {
     expect(run("a|", c["horizontal-rule"])).toBe("a\n\n---\n|");
     expect(run("|", c["horizontal-rule"])).toBe("---\n|");
+    expect(run("a\n|", c["horizontal-rule"])).toBe("a\n\n---\n|");
   });
 
   it("insert link wraps the selection", () => {

@@ -191,6 +191,17 @@ export const deleteColumn = tableCommand((t) => {
   return { ...t, rows: t.rows.map(drop), aligns: drop(t.aligns), col: Math.min(t.col, t.aligns.length - 2), offset: 0 };
 });
 
+export const insertTable: StateCommand = ({ state, dispatch }) => {
+  if (state.readOnly) return false;
+  const line = state.doc.lineAt(state.selection.main.head);
+  const above = line.number > 1 ? state.doc.line(line.number - 1) : null;
+  const lead = line.length ? "\n\n" : above?.length ? "\n" : "";
+  const insert = lead + "|     |     |\n| --- | --- |\n|     |     |";
+  const changes = { from: line.to, insert };
+  dispatch(state.update({ changes, selection: EditorSelection.cursor(line.to + lead.length + 2) }, { scrollIntoView: true, userEvent: "input" }));
+  return true;
+};
+
 export const tableCommands: Record<string, StateCommand> = {
   "table-next-cell": nextCell,
   "table-previous-cell": previousCell,

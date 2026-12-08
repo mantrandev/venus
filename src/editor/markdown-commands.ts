@@ -132,9 +132,9 @@ export const codeBlock = edit((state) => {
 
 export const horizontalRule = edit((state) => {
   const line = state.doc.lineAt(state.selection.main.head);
-  const at = line.length ? line.to : line.from;
-  const insert = line.length ? "\n\n---\n" : "---\n";
-  return { changes: { from: at, insert }, selection: EditorSelection.cursor(at + insert.length) };
+  const above = line.number > 1 ? state.doc.line(line.number - 1) : null;
+  const insert = line.length ? "\n\n---\n" : above?.length ? "\n---\n" : "---\n";
+  return { changes: { from: line.to, insert }, selection: EditorSelection.cursor(line.to + insert.length) };
 });
 
 export const insertLink = edit((state) =>

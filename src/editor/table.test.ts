@@ -1,7 +1,7 @@
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState, type StateCommand } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { tableCommands as t } from "./table";
+import { insertTable, tableCommands as t } from "./table";
 
 function make(input: string, readOnly = false) {
   const a = input.indexOf("«");
@@ -119,5 +119,27 @@ describe("outside a table", () => {
 
   it("does nothing on a read-only note", () => {
     expect(t["table-next-cell"]({ state: make(at("a |"), true), dispatch: () => {} })).toBe(false);
+  });
+});
+
+describe("insert table", () => {
+  const empty = lines("| ‸    |     |", "| --- | --- |", "|     |     |");
+
+  it("inserts a two by two table with the cursor in the first cell", () => {
+    expect(run("‸", insertTable)).toBe(empty);
+  });
+
+  it("keeps a blank line above", () => {
+    expect(run("a‸", insertTable)).toBe(lines("a", "", empty));
+    expect(run("a\n‸", insertTable)).toBe(lines("a", "", empty));
+    expect(run("a\n\n‸", insertTable)).toBe(lines("a", "", empty));
+  });
+
+  it("is a table the table keys work in", () => {
+    expect(run("‸", insertTable, t["table-next-cell"])).toBe(lines("|     | ‸    |", "| --- | --- |", "|     |     |"));
+  });
+
+  it("does nothing on a read-only note", () => {
+    expect(insertTable({ state: make("‸", true), dispatch: () => {} })).toBe(false);
   });
 });

@@ -31,7 +31,7 @@ import { EditorView } from "@codemirror/view";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openLink } from "./editor/link";
 import { editorCommands } from "./editor/markdown-commands";
-import { tableCommands } from "./editor/table";
+import { insertTable, tableCommands } from "./editor/table";
 import { bindings, isMac, ownedBy, resolve, type Scope } from "./keymap";
 import { copyHtml, copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri, exportHtml, exportMarkdown, printNote } from "./noteActions";
 import {
@@ -351,6 +351,7 @@ export const commands: Record<string, Command> = {
     Object.entries({ ...editorCommands, ...tableCommands }).map(([id, cmd]) => [id, { title: editorTitles[id], run: inEditor(cmd) }]),
   ),
   "delete-line": { title: "Delete line", run: inEditor(deleteLine) },
+  "insert-table": { title: "Insert table", run: inEditor(insertTable) },
   "add-cursor-above": { title: "Add cursor above", run: inEditor(addCursorAbove) },
   "add-cursor-below": { title: "Add cursor below", run: inEditor(addCursorBelow) },
   "subword-left": { run: inEditor(cursorSubwordBackward) },
@@ -395,7 +396,7 @@ export const currentView = () => {
   return dom ? EditorView.findFromDOM(dom) : null;
 };
 
-const editorScoped = new Set(bindings.filter((b) => b.scope === "editor" || b.scope === "table" || b.scope === "find").map((b) => b.command));
+const editorScoped = new Set(bindings.filter((b) => b.scope === "editor" || b.scope === "table" || b.scope === "find").map((b) => b.command)).add("insert-table");
 
 export function runCommand(id: string) {
   const view = currentView();
