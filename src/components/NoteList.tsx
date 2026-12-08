@@ -34,7 +34,7 @@ const NoteItem = memo(function NoteItem({ note, on, drag, onMenu }: { note: Note
       aria-selected={on}
       data-note={note.id}
       onClick={() => openNote(note.id)}
-      onPointerDown={drag ? (e) => dragToReorder(e, "data-note", (over, after) => dropNote(note.id, over, after)) : undefined}
+      onPointerDown={drag ? (e) => dragToReorder(e, "data-note", false, (over, place) => dropNote(note.id, over, place === "after")) : undefined}
       onContextMenu={(e) => {
         e.preventDefault();
         openNote(note.id).then(() => onMenu({ x: e.clientX, y: e.clientY }));

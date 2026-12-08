@@ -241,7 +241,7 @@ function NotebookRow({
         data-notebook={nb.id}
         tabIndex={on ? 0 : -1}
         onClick={() => setView({ notebookId: nb.id })}
-        onPointerDown={(e) => dragToReorder(e, "data-notebook", (over, after) => dropNotebook(nb.id, over, after))}
+        onPointerDown={(e) => dragToReorder(e, "data-notebook", true, (over, place) => dropNotebook(nb.id, over, place))}
         onDoubleClick={() => setDraft({ id: nb.id })}
         onContextMenu={(e) => {
           e.preventDefault();

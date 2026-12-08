@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { api } from "./api";
+import type { Place } from "./drag";
 import type { Counts, Note, NoteFilter, NotePatch, NoteSummary, Notebook, Status, TagCount } from "./types";
 
 export type Theme = "light" | "dark";
@@ -378,15 +379,20 @@ export async function moveNotebook(id: string, parentId: string | null) {
   await refreshSide();
 }
 
-export async function dropNotebook(id: string, overId: string, after: boolean) {
+export async function dropNotebook(id: string, overId: string, place: Place) {
   const { notebooks, collapsed } = get();
+  const moved = notebooks.find((n) => n.id === id);
   const over = notebooks.find((n) => n.id === overId);
-  if (!over) return;
-  const inside = after && !collapsed.includes(overId) && notebooks.some((n) => n.parentId === overId);
-  const parentId = inside ? overId : over.parentId;
+  if (!moved || !over) return;
+  const first = place === "after" && !collapsed.includes(overId) && notebooks.some((n) => n.parentId === overId);
+  const parentId = place === "into" || first ? overId : over.parentId;
   for (let p: string | null = parentId; p; p = notebooks.find((n) => n.id === p)?.parentId ?? null) if (p === id) return;
   const siblings = notebooks.filter((n) => n.parentId === parentId && n.id !== id).sort((a, b) => a.position - b.position);
-  const index = inside ? 0 : siblings.findIndex((n) => n.id === overId) + (after ? 1 : 0);
+  const index = place === "into" ? siblings.length : first ? 0 : siblings.findIndex((n) => n.id === overId) + (place === "after" ? 1 : 0);
+  siblings.splice(index, 0, { ...moved, parentId });
+  const placed = new Map(siblings.map((n, position) => [n.id, { ...n, position }]));
+  set({ notebooks: notebooks.map((n) => placed.get(n.id) ?? n) });
+  if (place === "into") setCollapsed(overId, false);
   await api.placeNotebook(id, parentId, index);
   await refreshSide();
 }
