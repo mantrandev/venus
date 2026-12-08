@@ -3,10 +3,11 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useShallow } from "zustand/react/shallow";
 import { keyFor } from "../keymap";
 import { dragToReorder } from "../drag";
-import { deleteForever, dropNote, newNote, openNote, restoreNote, setQuery, setSort, toggleSidebar, useStore, type Sort, type SortDir } from "../store";
+import { deleteForever, dropNote, newNote, openNote, restoreNote, setQuery, toggleSidebar, useStore } from "../store";
 import type { NoteSummary } from "../types";
 import { Icon } from "./icons";
 import { NoteActions } from "./NoteMenu";
+import { SortMenu } from "./SortMenu";
 import { Dot, statusLabel } from "./StatusMenu";
 
 function ago(ms: number) {
@@ -69,7 +70,7 @@ const NoteItem = memo(function NoteItem({ note, on, drag, onMenu }: { note: Note
 });
 
 export function NoteList() {
-  const { notes, query, sort, sortDir, trashed, loaded, openId, title } = useStore(
+  const { notes, query, trashed, loaded, openId, title } = useStore(
     useShallow((s) => ({
       title: s.view.trashed
         ? "Trash"
@@ -84,8 +85,6 @@ export function NoteList() {
                 : (s.notebooks.find((n) => n.id === s.view.notebookId)?.name ?? "All Notes"),
       notes: s.notes,
       query: s.query,
-      sort: s.sort,
-      sortDir: s.sortDir,
       trashed: !!s.view.trashed,
       loaded: s.loaded,
       openId: s.note?.id,
@@ -134,26 +133,7 @@ export function NoteList() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <label className="iconbtn sortbtn" title="Sort">
-          <Icon name="sort" />
-          <select
-            className="sort"
-            aria-label="Sort notes"
-            value={`${sort}:${sortDir}`}
-            onChange={(e) => {
-              const [key, dir] = e.target.value.split(":");
-              setSort(key as Sort, dir as SortDir);
-            }}
-          >
-            <option value="updated:desc">Updated, newest first</option>
-            <option value="updated:asc">Updated, oldest first</option>
-            <option value="created:desc">Created, newest first</option>
-            <option value="created:asc">Created, oldest first</option>
-            <option value="title:asc">Title A–Z</option>
-            <option value="title:desc">Title Z–A</option>
-            <option value="manual:asc">Custom order</option>
-          </select>
-        </label>
+        <SortMenu />
       </div>
       <div
         className="items"

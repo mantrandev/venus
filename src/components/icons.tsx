@@ -57,7 +57,6 @@ const paths: Record<string, ReactNode> = {
       <circle cx="8" cy="12.5" r="0.6" />
     </>
   ),
-  sort: <path d="M5 3v10M5 13l-2.2-2.2M5 13l2.2-2.2M11 13V3M11 3L8.8 5.2M11 3l2.2 2.2" />,
   split: (
     <>
       <rect x="2" y="3" width="12" height="10" rx="1.5" />
