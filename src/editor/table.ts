@@ -128,8 +128,14 @@ const withRow = (t: Table, at: number) => [...t.rows.slice(0, at), emptyRow(t), 
 
 const moveTo = (t: Table, row: number, col: number): Next => ({ ...t, row, col, select: true });
 
+const toNextRow = (t: Table): Next => {
+  const rows = t.row === t.rows.length - 1 ? withRow(t, t.rows.length) : t.rows;
+  return moveTo({ ...t, rows, delimiter: true }, t.row + 1, 0);
+};
+
 export const nextCell = tableCommand((t) => {
   if (t.col < t.aligns.length - 1) return moveTo(t, t.row, t.col + 1);
+  if (t.delimiter) return toNextRow(t);
   return moveTo({ ...t, rows: t.rows.map((r) => [...r, ""]), aligns: [...t.aligns, "none"] }, t.row, t.col + 1);
 });
 
@@ -138,10 +144,7 @@ export const previousCell = tableCommand((t) => {
   return t.row > 0 ? moveTo(t, t.row - 1, t.aligns.length - 1) : moveTo(t, 0, 0);
 });
 
-export const nextRow = tableCommand((t) => {
-  const rows = t.row === t.rows.length - 1 ? withRow(t, t.rows.length) : t.rows;
-  return moveTo({ ...t, rows, delimiter: true }, t.row + 1, 0);
-});
+export const nextRow = tableCommand(toNextRow);
 
 export const insertRow = tableCommand((t) => {
   const at = Math.max(t.row, 1);

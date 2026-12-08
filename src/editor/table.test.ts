@@ -33,9 +33,18 @@ describe("table navigation", () => {
     expect(run(at("a |"), t["table-next-cell"])).toBe(lines("| a   | «bb»  |", "| --- | :-: |", "| ccc |  d  |"));
   });
 
-  it("adds a column on Tab from the last column", () => {
-    expect(run(at("bb"), t["table-next-cell"])).toBe(lines("| a   | bb  | ‸    |", "| --- | :-: | --- |", "| ccc |  d  |     |"));
-    expect(run(at("d |"), t["table-next-cell"])).toBe(lines("| a   | bb  |     |", "| --- | :-: | --- |", "| ccc |  d  | ‸    |"));
+  it("moves to the next row on Tab from the last column", () => {
+    expect(run(at("bb"), t["table-next-cell"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| «ccc» |  d  |"));
+  });
+
+  it("appends a row on Tab from the last cell", () => {
+    expect(run(at("d |"), t["table-next-cell"])).toBe(lines("| a   | bb  |", "| --- | :-: |", "| ccc |  d  |", "| ‸    |     |"));
+  });
+
+  it("widens the table when a body row has an extra cell", () => {
+    expect(run(lines("| a | b |", "| --- | --- |", "| c‸ | d | e |"), t["table-next-cell"])).toBe(
+      lines("| a   | b   |     |", "| --- | --- | --- |", "| c   | «d»   | e   |"),
+    );
   });
 
   it("goes back a cell on Shift+Tab and stops at the first cell", () => {
