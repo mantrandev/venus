@@ -5,6 +5,7 @@ import { installShortcuts } from "./commands";
 import { flush, init, useStore } from "./store";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/prose.css";
 
 const applyTheme = () => {
   const { theme, fontSize } = useStore.getState();

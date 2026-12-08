@@ -1,9 +1,71 @@
 import { describe, expect, it } from "vitest";
-import { noteMarkdown } from "./export";
+import { article, fileName, noteMarkdown, page, renderBody } from "./export";
 
 describe("noteMarkdown", () => {
   it("puts the title first", () => {
     expect(noteMarkdown("T", "b")).toBe("# T\n\nb");
     expect(noteMarkdown(" ", "b")).toBe("b");
+  });
+});
+
+describe("renderBody", () => {
+  it("renders headings and task lists", () => {
+    expect(renderBody("# Head")).toBe("<h1>Head</h1>");
+    expect(renderBody("- [x] done")).toContain('<input type="checkbox" disabled="" checked=""/>');
+  });
+
+  it("highlights code and leaves mermaid as code", () => {
+    const code = renderBody("```ts\nconst x = 1;\n```");
+    expect(code).toContain('class="hljs language-ts"');
+    expect(code).toContain("hljs-keyword");
+    const diagram = renderBody("```mermaid\nflowchart LR\n A-->B\n```");
+    expect(diagram).toContain("language-mermaid");
+    expect(diagram).not.toContain("<svg");
+  });
+
+  it("writes math as MathML", () => {
+    const out = renderBody("$a^2$");
+    expect(out).toContain("<math");
+    expect(out).not.toContain("katex-html");
+  });
+
+  it("escapes raw HTML", () => {
+    const out = renderBody("<script>alert(1)</script>");
+    expect(out).toContain("&lt;script&gt;");
+    expect(out).not.toContain("<script");
+  });
+
+  it("drops preload links", () => {
+    expect(renderBody("![a](https://example.com/a.png)").startsWith("<link")).toBe(false);
+  });
+
+  it("keeps note links and drops script links", () => {
+    expect(renderBody("[n](venus://note/abc-123)")).toContain('href="venus://note/abc-123"');
+    expect(renderBody("[b](javascript:alert(1))")).toContain('href=""');
+  });
+
+  it("renders tables", () => {
+    expect(renderBody("| a |\n| - |\n| 1 |")).toContain("<table>");
+  });
+});
+
+describe("page", () => {
+  it("adds an escaped title", () => {
+    expect(article("A & B", "x").startsWith("<h1>A &amp; B</h1>")).toBe(true);
+    expect(article("", "x")).not.toContain("<h1>");
+  });
+
+  it("wraps content in a document", () => {
+    const out = page("T", "<p>x</p>", "p{}");
+    expect(out.startsWith("<!doctype html>")).toBe(true);
+    expect(out).toContain("<title>T</title>");
+    expect(out).toContain("<style>p{}</style>");
+    expect(out).toContain('<main class="prev"><p>x</p></main>');
+  });
+
+  it("makes a safe file name", () => {
+    expect(fileName("a/b: c?", "md")).toBe("a b c.md");
+    expect(fileName("", "html")).toBe("Untitled.html");
+    expect(fileName("..hidden", "md")).toBe("hidden.md");
   });
 });
