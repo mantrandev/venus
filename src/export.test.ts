@@ -44,6 +44,12 @@ describe("renderBody", () => {
     expect(renderBody("[b](javascript:alert(1))")).toContain('href=""');
   });
 
+  it("applies an image width from the alt text", () => {
+    const html = renderBody("![a w:50%](https://example.com/a.png)");
+    expect(html).toContain('alt="a"');
+    expect(html).toContain('style="width:50%"');
+  });
+
   it("keeps pasted image links", () => {
     expect(renderBody("![clipboard](venus://file/abc-123)")).toContain('src="venus://file/abc-123"');
   });

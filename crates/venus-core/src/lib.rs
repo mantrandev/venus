@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -385,6 +385,29 @@ fn image_mime(data: &[u8]) -> Option<&'static str> {
     }
 }
 
+const FILE_URI: &str = "venus://file/";
+
+fn file_ids(body: &str) -> impl Iterator<Item = &str> {
+    body.split(FILE_URI).skip(1).filter_map(|rest| {
+        let end = rest.find(|c: char| !c.is_ascii_alphanumeric() && c != '-').unwrap_or(rest.len());
+        (end > 0).then(|| &rest[..end])
+    })
+}
+
+fn delete_unused_files(conn: &Connection) -> Result<()> {
+    let mut used = HashSet::new();
+    let mut bodies = conn.prepare("SELECT body FROM notes WHERE instr(body, ?) > 0")?;
+    for body in bodies.query_map([FILE_URI], |r| r.get::<_, String>(0))? {
+        used.extend(file_ids(&body?).map(String::from));
+    }
+    let mut files = conn.prepare("SELECT id FROM files")?;
+    let ids = files.query_map([], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+    for id in ids.iter().filter(|id| !used.contains(*id)) {
+        conn.execute("DELETE FROM files WHERE id = ?", [id])?;
+    }
+    Ok(())
+}
+
 fn delete_unused_tags(tx: &Transaction) -> Result<()> {
     tx.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)", [])?;
     Ok(())
@@ -429,6 +452,7 @@ impl Db {
             tx.execute_batch("PRAGMA user_version = 5")?;
             tx.commit()?;
         }
+        delete_unused_files(&conn)?;
         Ok(Self { conn })
     }
 
@@ -709,8 +733,16 @@ impl Db {
 
     pub fn delete_note_forever(&mut self, id: &str) -> Result<()> {
         let tx = self.conn.transaction()?;
-        if tx.execute("DELETE FROM notes WHERE id = ?", [id])? == 0 {
-            return Err(Error::NotFound("note"));
+        let body: String = tx
+            .query_row("SELECT body FROM notes WHERE id = ?", [id], |r| r.get(0))
+            .optional()?
+            .ok_or(Error::NotFound("note"))?;
+        tx.execute("DELETE FROM notes WHERE id = ?", [id])?;
+        for file in file_ids(&body) {
+            tx.execute(
+                "DELETE FROM files WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM notes WHERE instr(body, ?2) > 0)",
+                params![file, format!("{FILE_URI}{file}")],
+            )?;
         }
         delete_unused_tags(&tx)?;
         tx.commit()?;

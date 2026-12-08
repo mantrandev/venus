@@ -30,9 +30,11 @@ import {
 } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { setImageWidth } from "./editor/image";
 import { openLink } from "./editor/link";
 import { editorCommands } from "./editor/markdown-commands";
 import { insertTable, tableCommands } from "./editor/table";
+import { imageSizes } from "./image";
 import { bindings, isMac, ownedBy, resolve, type Scope } from "./keymap";
 import { copyHtml, copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri, exportHtml, exportMarkdown, printNote } from "./noteActions";
 import {
@@ -178,6 +180,8 @@ const scrollLine = (dir: number) => (view: EditorView) => {
 const sortCommand = (sort: Sort, sortDir: SortDir, title: string): Command => ({ title, run: () => setSort(sort, sortDir) });
 
 const inEditor = (f: (view: EditorView) => boolean) => (view: EditorView | null) => (view ? f(view) : false);
+
+const imageSizeCommand = (label: string) => `image-size-${label.toLowerCase()}`;
 
 const editorTitles: Record<string, string> = {
   bold: "Bold",
@@ -386,6 +390,7 @@ export const commands: Record<string, Command> = {
     }),
   },
   "open-link": { title: "Open link under cursor", run: inEditor(openLink) },
+  ...Object.fromEntries(imageSizes.map(([label, width]) => [imageSizeCommand(label), { title: `Image size: ${label.toLowerCase()}`, run: inEditor(setImageWidth(width)) }])),
   find: { title: "Find", run: inEditor(openSearchPanel) },
   replace: { title: "Replace", run: inEditor(openReplace) },
   "find-next": { title: "Find next", run: inEditor(findNext) },
@@ -404,6 +409,7 @@ export const currentView = () => {
 };
 
 const editorScoped = new Set(bindings.filter((b) => b.scope === "editor" || b.scope === "table" || b.scope === "find").map((b) => b.command)).add("insert-table");
+for (const [label] of imageSizes) editorScoped.add(imageSizeCommand(label));
 
 export function runCommand(id: string) {
   const view = currentView();

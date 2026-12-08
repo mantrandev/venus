@@ -7,6 +7,7 @@ import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
 import { urlTransform } from "../export";
 import { api } from "../api";
+import { imageAlt } from "../image";
 import { fileIdFromUri, noteIdFromUri } from "../notelink";
 import { edit, openNoteLink, useStore } from "../store";
 import { Icon } from "./icons";
@@ -82,9 +83,10 @@ export const Preview = memo(function Preview({ body, readOnly }: { body: string;
           />
         );
       },
-      img: ({ node: _n, src, ...props }) => {
+      img: ({ node: _n, src, alt, ...props }) => {
         const id = src ? fileIdFromUri(src) : null;
-        return <img {...props} src={id ? api.fileUrl(id) : src} />;
+        const size = imageAlt(alt ?? "");
+        return <img {...props} alt={size.alt} src={id ? api.fileUrl(id) : src} style={size.width ? { width: size.width } : undefined} />;
       },
       li: ({ node, className, children, ...props }) => {
         const offset = node?.position?.start.offset;

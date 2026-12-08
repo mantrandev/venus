@@ -653,3 +653,69 @@ fn files_keep_image_bytes_and_type() {
     assert!(matches!(db.add_file(b""), Err(Error::Invalid(_))));
     assert!(matches!(db.get_file("missing"), Err(Error::NotFound(_))));
 }
+
+const PNG: &[u8] = b"\x89PNG\r\n\x1a\nimage";
+
+fn image(db: &mut Db, notebook: Option<&str>, files: &[&str]) -> String {
+    let body: String = files.iter().map(|f| format!("![clipboard](venus://file/{f})\n")).collect();
+    note(db, notebook, "with image", &body)
+}
+
+#[test]
+fn deleting_a_note_releases_files_nothing_else_holds() {
+    let mut db = db();
+    let own = db.add_file(PNG).unwrap();
+    let shared = db.add_file(PNG).unwrap();
+    let trashed = db.add_file(PNG).unwrap();
+    let loose = db.add_file(PNG).unwrap();
+    let first = image(&mut db, None, &[&own, &shared, &trashed, &own]);
+    let second = image(&mut db, None, &[&shared]);
+    let third = image(&mut db, None, &[&trashed]);
+    db.trash_note(&third).unwrap();
+
+    db.trash_note(&first).unwrap();
+    assert!(db.get_file(&own).is_ok());
+    db.delete_note_forever(&first).unwrap();
+    assert!(matches!(db.get_file(&own), Err(Error::NotFound(_))));
+    assert!(db.get_file(&shared).is_ok());
+    assert!(db.get_file(&trashed).is_ok());
+    assert!(db.get_file(&loose).is_ok());
+
+    db.delete_note_forever(&second).unwrap();
+    assert!(matches!(db.get_file(&shared), Err(Error::NotFound(_))));
+    db.delete_note_forever(&third).unwrap();
+    assert!(matches!(db.get_file(&trashed), Err(Error::NotFound(_))));
+    assert!(db.get_file(&loose).is_ok());
+}
+
+#[test]
+fn opening_releases_files_no_note_holds() {
+    let dir = std::env::temp_dir().join(format!("venus-files-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("venus.db");
+    let _ = std::fs::remove_file(&path);
+    let (held, in_trash, in_template, unlinked, loose) = {
+        let mut db = Db::open(&path).unwrap();
+        let held = db.add_file(PNG).unwrap();
+        let in_trash = db.add_file(PNG).unwrap();
+        let in_template = db.add_file(PNG).unwrap();
+        let unlinked = db.add_file(PNG).unwrap();
+        let loose = db.add_file(PNG).unwrap();
+        image(&mut db, None, &[&held]);
+        let gone = image(&mut db, None, &[&in_trash]);
+        db.trash_note(&gone).unwrap();
+        template(&mut db, None, "t", &format!("![a](venus://file/{in_template})"));
+        let edited = image(&mut db, None, &[&unlinked]);
+        db.update_note(&edited, NotePatch { body: Some("no image now".into()), ..Default::default() }).unwrap();
+        assert!(db.get_file(&unlinked).is_ok());
+        (held, in_trash, in_template, unlinked, loose)
+    };
+    let db = Db::open(&path).unwrap();
+    assert!(db.get_file(&held).is_ok());
+    assert!(db.get_file(&in_trash).is_ok());
+    assert!(db.get_file(&in_template).is_ok());
+    assert!(matches!(db.get_file(&unlinked), Err(Error::NotFound(_))));
+    assert!(matches!(db.get_file(&loose), Err(Error::NotFound(_))));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+

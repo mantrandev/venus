@@ -1,21 +1,27 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import Markdown, { defaultUrlTransform } from "react-markdown";
+import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { imageAlt } from "./image";
 import { fileIdFromUri, noteIdFromUri } from "./notelink";
 
 export const urlTransform = (url: string) => (noteIdFromUri(url) || fileIdFromUri(url) ? url : defaultUrlTransform(url));
 
 export const noteMarkdown = (title: string, body: string) => (title.trim() ? `# ${title.trim()}\n\n${body}` : body);
 
+const img: Components["img"] = ({ node: _n, alt, ...props }) => {
+  const size = imageAlt(alt ?? "");
+  return createElement("img", { ...props, alt: size.alt, style: size.width ? { width: size.width } : undefined });
+};
+
 export function renderBody(markdown: string) {
   return renderToStaticMarkup(
     createElement(
       Markdown,
-      { remarkPlugins: [remarkGfm, remarkMath], rehypePlugins: [[rehypeKatex, { output: "mathml" }], rehypeHighlight], urlTransform },
+      { remarkPlugins: [remarkGfm, remarkMath], rehypePlugins: [[rehypeKatex, { output: "mathml" }], rehypeHighlight], urlTransform, components: { img } },
       markdown,
     ),
   ).replace(/^(?:<link rel="preload"[^>]*>)+/, "");

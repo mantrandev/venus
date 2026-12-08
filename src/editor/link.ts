@@ -2,7 +2,7 @@ import { StateField, type EditorState } from "@codemirror/state";
 import { showTooltip, type EditorView, type Tooltip } from "@codemirror/view";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { keyFor } from "../keymap";
-import { fileIdFromUri, noteIdFromUri } from "../notelink";
+import { noteIdFromUri } from "../notelink";
 import { openNoteLink } from "../store";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
@@ -13,8 +13,7 @@ export function linkAt(state: EditorState) {
   const line = state.doc.lineAt(head);
   const at = head - line.from;
   for (const m of line.text.matchAll(pattern)) {
-    const url = m[1] ?? m[2];
-    if (m.index <= at && at <= m.index + m[0].length && !fileIdFromUri(url)) return { from: line.from + m.index, url };
+    if (m.index <= at && at <= m.index + m[0].length && line.text[m.index - 1] !== "!") return { from: line.from + m.index, url: m[1] ?? m[2] };
   }
   return null;
 }
