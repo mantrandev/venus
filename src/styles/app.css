@@ -82,6 +82,9 @@ input:focus-visible { outline: none; }
 .list-title { flex: 1; min-width: 0; text-align: center; font-size: var(--text-m); font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 .list-search { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-5) 10px; flex: none; }
 .sort-menu { position: relative; flex: none; }
+.trash-menu { position: relative; flex: none; }
+.trash-menu .menu { left: auto; right: 0; top: calc(var(--control-m) + var(--space-2)); width: 200px; }
+.iconbtn:disabled { opacity: .4; }
 .sort-menu > .pill { padding: 0 var(--space-5); }
 .sort-menu .menu { left: auto; right: 0; top: calc(var(--control-m) + var(--space-2)); }
 .sort-menu .row { gap: var(--space-4); }
@@ -94,15 +97,12 @@ input:focus-visible { outline: none; }
 .search input { flex: 1; min-width: 0; height: 100%; color: var(--text); }
 .search input::-webkit-search-cancel-button { display: none; }
 .pal kbd { font-family: var(--font-ui); font-size: var(--text-xs); padding: 1px 5px; border-radius: var(--radius-xs); border: 1px solid var(--border); color: var(--text-3); }
-.trash-bar { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-5) var(--space-4); flex: none; font-size: var(--text-s); color: var(--text-3); }
-.trash-bar span { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trash-bar .btn { flex: none; }
 .items { overflow: auto; padding: 0 var(--space-4) var(--space-4); flex: 1; outline: none; }
 .items:focus-visible .item.on { box-shadow: inset 0 0 0 1px var(--accent); }
 .vrow { position: absolute; top: 0; left: 0; right: 0; padding-bottom: var(--space-1); }
 .item { padding: var(--space-5) var(--space-5) var(--space-5) 14px; border-radius: var(--radius-m); position: relative; cursor: default; transition: background var(--dur-fast) var(--ease); }
 .item:hover { background: var(--bg-hover); }
-.item.on { background: var(--bg-selected); }
+.item.on, .item.picked { background: var(--bg-selected); }
 .drop-line { position: fixed; z-index: 100; height: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; opacity: 0; transition: top var(--dur-fast) var(--ease), left var(--dur-fast) var(--ease), width var(--dur-fast) var(--ease); }
 .drop-into { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .drag-ghost { position: fixed; z-index: 101; margin: 0; pointer-events: none; background: var(--bg-raised); box-shadow: var(--shadow); opacity: .92; scale: 1.02; transition: scale var(--dur) var(--ease); }

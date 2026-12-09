@@ -70,6 +70,8 @@ export const bindings: Binding[] = [
 
   row("next-note", "list", "Down"),
   row("prev-note", "list", "Up"),
+  row("select-next", "list", "Shift+Down"),
+  row("select-prev", "list", "Shift+Up"),
   row("first-note", "list", "Home"),
   row("last-note", "list", "End"),
   row("focus-title", "list", ["Enter", "Tab"]),

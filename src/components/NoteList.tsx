@@ -3,7 +3,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useShallow } from "zustand/react/shallow";
 import { keyFor } from "../keymap";
 import { dragToReorder } from "../drag";
-import { deleteForever, dropNote, emptyTrash, newNote, openNote, restoreNote, setQuery, toggleSidebar, useStore } from "../store";
+import { deleteForever, dropNote, emptyTrash, newNote, openNote, restoreNote, selectRange, setQuery, toggleSelected, toggleSidebar, useStore } from "../store";
 import type { NoteSummary } from "../types";
 import { Icon } from "./icons";
 import { NoteActions } from "./NoteMenu";
@@ -25,20 +25,39 @@ function ago(ms: number) {
 
 type RowMenu = { x: number; y: number };
 
-const NoteItem = memo(function NoteItem({ note, on, drag, onMenu }: { note: NoteSummary; on: boolean; drag: boolean; onMenu: (menu: RowMenu) => void }) {
+const NoteItem = memo(function NoteItem({
+  note,
+  on,
+  picked,
+  drag,
+  onMenu,
+}: {
+  note: NoteSummary;
+  on: boolean;
+  picked: boolean;
+  drag: boolean;
+  onMenu: (menu: RowMenu) => void;
+}) {
   const trashed = note.deletedAt !== null;
   return (
     <div
       id={`note-${note.id}`}
-      className={on ? "item on" : "item"}
+      className={on ? "item on" : picked ? "item picked" : "item"}
       role="option"
-      aria-selected={on}
+      aria-selected={on || picked}
       data-note={note.id}
-      onClick={() => openNote(note.id)}
-      onPointerDown={drag ? (e) => dragToReorder(e, "data-note", false, (over, place) => dropNote(note.id, over, place === "after")) : undefined}
+      onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+      onClick={(e) => {
+        if (e.shiftKey) selectRange(note.id);
+        else if (e.metaKey || e.ctrlKey) toggleSelected(note.id);
+        else openNote(note.id);
+      }}
+      onPointerDown={drag ? (e) => !e.shiftKey && !e.metaKey && !e.ctrlKey && dragToReorder(e, "data-note", false, (over, place) => dropNote(note.id, over, place === "after")) : undefined}
       onContextMenu={(e) => {
         e.preventDefault();
-        openNote(note.id).then(() => onMenu({ x: e.clientX, y: e.clientY }));
+        const at = { x: e.clientX, y: e.clientY };
+        if (picked) onMenu(at);
+        else openNote(note.id).then(() => onMenu(at));
       }}
     >
       <h4>
@@ -56,10 +75,10 @@ const NoteItem = memo(function NoteItem({ note, on, drag, onMenu }: { note: Note
         ))}
         {trashed && (
           <span className="item-actions" onClick={(e) => e.stopPropagation()}>
-            <button className="btn" onClick={() => restoreNote(note.id)}>
+            <button className="btn" onClick={() => restoreNote(note.id, [note.id])}>
               Restore
             </button>
-            <button className="btn danger" onClick={() => deleteForever(note.id)}>
+            <button className="btn danger" onClick={() => deleteForever(note.id, [note.id])}>
               Delete forever
             </button>
           </span>
@@ -69,8 +88,53 @@ const NoteItem = memo(function NoteItem({ note, on, drag, onMenu }: { note: Note
   );
 });
 
+function EmptyTrash({ count }: { count: number }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  return (
+    <div className="trash-menu" ref={ref}>
+      <button className="iconbtn" aria-label="Empty Trash" title="Empty Trash" aria-haspopup="menu" aria-expanded={open} disabled={count === 0} onClick={() => setOpen(!open)}>
+        <Icon name="trash" />
+      </button>
+      {open && (
+        <div className="menu" role="menu">
+          <div className="menu-group">
+            <h6>{`Delete ${count} ${count === 1 ? "note" : "notes"} forever?`}</h6>
+            <button
+              role="menuitem"
+              className="row danger"
+              autoFocus
+              onClick={() => {
+                setOpen(false);
+                emptyTrash();
+              }}
+            >
+              Empty Trash
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function NoteList() {
-  const { notes, query, trashed, loaded, openId, title } = useStore(
+  const { notes, query, trashed, loaded, openId, title, selected, selectEdge } = useStore(
     useShallow((s) => ({
       title: s.view.trashed
         ? "Trash"
@@ -88,6 +152,8 @@ export function NoteList() {
       trashed: !!s.view.trashed,
       loaded: s.loaded,
       openId: s.note?.id,
+      selected: s.selected,
+      selectEdge: s.selectEdge,
     })),
   );
   const scroller = useRef<HTMLDivElement>(null);
@@ -104,9 +170,12 @@ export function NoteList() {
     if (openIndex >= 0) virtual.scrollToIndex(openIndex);
   }, [openIndex]);
 
+  const edgeIndex = notes.findIndex((n) => n.id === selectEdge);
+  useEffect(() => {
+    if (edgeIndex >= 0) virtual.scrollToIndex(edgeIndex);
+  }, [edgeIndex]);
+
   const [menu, setMenu] = useState<RowMenu | null>(null);
-  const [emptying, setEmptying] = useState(false);
-  useEffect(() => setEmptying(false), [trashed, notes.length]);
   const closeMenu = useCallback(() => setMenu(null), []);
   const empty = query.trim() ? `No results for “${query.trim()}”` : trashed ? "Trash is empty" : "No notes";
 
@@ -117,9 +186,13 @@ export function NoteList() {
           <Icon name="sidebar" />
         </button>
         <h2 className="list-title">{title}</h2>
-        <button className="iconbtn" aria-label="New note" title={`New note (${keyFor("new-note")})`} onClick={newNote}>
-          <Icon name="compose" />
-        </button>
+        {trashed ? (
+          <EmptyTrash count={notes.length} />
+        ) : (
+          <button className="iconbtn" aria-label="New note" title={`New note (${keyFor("new-note")})`} onClick={newNote}>
+            <Icon name="compose" />
+          </button>
+        )}
       </div>
       <div className="list-search">
         <label className="search">
@@ -137,19 +210,6 @@ export function NoteList() {
         </label>
         <SortMenu />
       </div>
-      {trashed && notes.length > 0 && !query.trim() && (
-        <div className="trash-bar">
-          <span>{emptying ? `Delete ${notes.length} ${notes.length === 1 ? "note" : "notes"} forever?` : `${notes.length} ${notes.length === 1 ? "note" : "notes"}`}</span>
-          {emptying && (
-            <button className="btn" onClick={() => setEmptying(false)}>
-              Cancel
-            </button>
-          )}
-          <button className="btn danger" onClick={() => (emptying ? emptyTrash() : setEmptying(true))}>
-            {emptying ? "Delete" : "Empty Trash"}
-          </button>
-        </div>
-      )}
       <div
         className="items"
         ref={scroller}
@@ -170,7 +230,7 @@ export function NoteList() {
                 className="vrow"
                 style={{ transform: `translateY(${v.start}px)` }}
               >
-                <NoteItem note={notes[v.index]} on={notes[v.index].id === openId} drag={!trashed && !query.trim()} onMenu={setMenu} />
+                <NoteItem note={notes[v.index]} on={notes[v.index].id === openId} picked={selected.includes(notes[v.index].id)} drag={!trashed && !query.trim()} onMenu={setMenu} />
               </div>
             ))}
           </div>

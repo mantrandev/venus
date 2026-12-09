@@ -41,6 +41,8 @@ interface State {
   notebookDraft: Draft;
   notebookPopup: NotebookPopup;
   movingNotebook: string | null;
+  selected: string[];
+  selectEdge: string | null;
 }
 
 export const useStore = create<State>(() => ({
@@ -69,6 +71,8 @@ export const useStore = create<State>(() => ({
   notebookDraft: null,
   notebookPopup: null,
   movingNotebook: null,
+  selected: [],
+  selectEdge: null,
 }));
 
 const set = useStore.setState;
@@ -80,6 +84,7 @@ let searchTimer: number | undefined;
 let listSeq = 0;
 let history: string[] = [];
 let historyAt = -1;
+let anchor: string | null = null;
 
 export async function refreshSide() {
   const [notebooks, tags, counts] = await Promise.all([api.listNotebooks(), api.listTags(), api.getCounts()]);
@@ -90,7 +95,9 @@ export async function loadNotes() {
   const seq = ++listSeq;
   const { view, query, sort, sortDir } = get();
   const notes = await api.listNotes({ ...view, query: query.trim() || undefined, sort, sortDir });
-  if (seq === listSeq) set({ notes, loaded: true });
+  if (seq !== listSeq) return;
+  const selected = get().selected.filter((id) => notes.some((n) => n.id === id));
+  set({ notes, loaded: true, selected: selected.length > 1 ? selected : [] });
 }
 
 export async function init() {
@@ -158,7 +165,8 @@ function syncNav() {
 export async function openNote(id: string, record = true) {
   await flush();
   const note = await api.getNote(id);
-  set({ note, cursor: { line: 1, col: 1 }, saveState: "saved" });
+  anchor = null;
+  set({ note, cursor: { line: 1, col: 1 }, saveState: "saved", selected: [], selectEdge: null });
   if (record) visit(id);
 }
 
@@ -247,14 +255,49 @@ export async function dropNote(id: string, overId: string, after: boolean) {
   else await setSort("manual", "asc");
 }
 
-async function removeFromList(id: string, action: (id: string) => Promise<void>) {
+function selectBetween(from: string, to: string) {
+  const { notes } = get();
+  const i = notes.findIndex((n) => n.id === from);
+  const j = notes.findIndex((n) => n.id === to);
+  if (i < 0 || j < 0) return;
+  anchor = from;
+  set({ selected: notes.slice(Math.min(i, j), Math.max(i, j) + 1).map((n) => n.id), selectEdge: to });
+}
+
+export function selectRange(id: string) {
+  const start = anchor ?? get().note?.id;
+  selectBetween(start && get().notes.some((n) => n.id === start) ? start : id, id);
+}
+
+export function toggleSelected(id: string) {
+  const { selected, note } = get();
+  const base = selected.length ? selected : note ? [note.id] : [];
+  anchor = id;
+  set({ selected: base.includes(id) ? base.filter((s) => s !== id) : [...base, id], selectEdge: id });
+}
+
+export function extendSelection(delta: number) {
+  const { notes, note, selectEdge } = get();
+  const from = anchor ?? note?.id;
+  const i = notes.findIndex((n) => n.id === (selectEdge ?? from));
+  if (!from || i < 0) return;
+  selectBetween(from, notes[Math.min(Math.max(i + delta, 0), notes.length - 1)].id);
+}
+
+const selectionOr = (id: string) => {
+  const { selected } = get();
+  return selected.length > 1 ? selected : [id];
+};
+
+async function removeFromList(ids: string[], action: (id: string) => Promise<void>) {
   await flush();
   const { notes, note } = get();
-  const i = notes.findIndex((n) => n.id === id);
-  await action(id);
-  const rest = notes.filter((n) => n.id !== id);
-  set({ notes: rest });
-  if (note?.id === id) {
+  const i = notes.findIndex((n) => ids.includes(n.id));
+  for (const id of ids) await action(id);
+  const rest = notes.filter((n) => !ids.includes(n.id));
+  anchor = null;
+  set({ notes: rest, selected: [], selectEdge: null });
+  if (note && ids.includes(note.id)) {
     const next = rest[Math.min(Math.max(i, 0), rest.length - 1)];
     if (next) await openNote(next.id);
     else set({ note: null });
@@ -262,9 +305,9 @@ async function removeFromList(id: string, action: (id: string) => Promise<void>)
   await Promise.all([refreshSide(), loadNotes()]);
 }
 
-export const trashNote = (id: string) => removeFromList(id, api.trashNote);
-export const restoreNote = (id: string) => removeFromList(id, api.restoreNote);
-export const deleteForever = (id: string) => removeFromList(id, api.deleteNoteForever);
+export const trashNote = (id: string, ids = selectionOr(id)) => removeFromList(ids, api.trashNote);
+export const restoreNote = (id: string, ids = selectionOr(id)) => removeFromList(ids, api.restoreNote);
+export const deleteForever = (id: string, ids = selectionOr(id)) => removeFromList(ids, api.deleteNoteForever);
 
 export async function emptyTrash() {
   await flush();

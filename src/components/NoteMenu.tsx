@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { keyFor } from "../keymap";
 import { copyHtml, copyMarkdown, copyNoteId, copyNoteLink, copyNoteUri, exportHtml, exportMarkdown, printNote } from "../noteActions";
-import { deleteForever, duplicateNote, restoreNote, setPalette, togglePin, trashCurrent, useStore } from "../store";
+import { deleteForever, duplicateNote, restoreNote, setPalette, togglePin, trashCurrent, trashNote, useStore } from "../store";
 import { Icon } from "./icons";
 
 type Item = { label: string; run: () => unknown; keys?: string; danger?: boolean };
 
-function groupsFor(id: string, pinned: boolean, trashed: boolean): Item[][] {
+function groupsFor(id: string, pinned: boolean, trashed: boolean, count: number): Item[][] {
+  const notes = count > 1 ? ` ${count} Notes` : "";
   if (trashed) {
     return [
-      [{ label: "Restore", run: () => restoreNote(id), keys: keyFor("restore-note") }],
-      [{ label: "Delete Forever", run: () => deleteForever(id), keys: keyFor("delete-forever"), danger: true }],
+      [{ label: `Restore${notes}`, run: () => restoreNote(id), keys: keyFor("restore-note") }],
+      [{ label: `Delete${notes} Forever`, run: () => deleteForever(id), keys: keyFor("delete-forever"), danger: true }],
     ];
   }
+  if (count > 1) return [[{ label: `Move${notes} to Trash`, run: () => trashNote(id), keys: keyFor("trash-note"), danger: true }]];
   return [
     [
       { label: "Move to Notebook…", run: () => setPalette("move"), keys: keyFor("move-to-notebook") },
@@ -39,6 +41,8 @@ function groupsFor(id: string, pinned: boolean, trashed: boolean): Item[][] {
 export function NoteActions({ close, style, className }: { close: (refocus: boolean) => void; style?: React.CSSProperties; className: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const note = useStore((s) => s.note);
+  const count = useStore((s) => s.selected.length);
+  const inTrash = useStore((s) => !!s.view.trashed);
 
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
@@ -66,7 +70,7 @@ export function NoteActions({ close, style, className }: { close: (refocus: bool
 
   return (
     <div ref={ref} className={className} role="menu" style={style} onKeyDown={onKeyDown}>
-      {groupsFor(note.id, note.pinned, note.deletedAt !== null).map((group, g) => (
+      {groupsFor(note.id, note.pinned, count > 1 ? inTrash : note.deletedAt !== null, count).map((group, g) => (
         <div className="menu-group" key={g}>
           {group.map((item) => (
             <button
