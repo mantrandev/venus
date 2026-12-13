@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { api } from "./api";
 import type { Place } from "./drag";
+import { fillIn, withoutGuides, type Template } from "./templates";
 import type { Counts, Note, NoteFilter, NotePatch, NoteSummary, Notebook, Status, TagCount } from "./types";
 
 export type Theme = "light" | "dark";
@@ -338,20 +339,39 @@ export async function duplicateNote() {
   await openNote(copy.id);
 }
 
-export async function applyTemplate(id: string) {
+export async function applyTemplate(template: Template) {
   await flush();
   const { note, view } = get();
-  const template = await api.getNote(id);
-  const patch = { body: template.body, tags: template.tags, status: template.status };
+  const { tags, status } = template;
+  const title = fillIn(template.title);
+  const body = fillIn(withoutGuides(template.body));
   if (note && note.deletedAt === null && !note.isTemplate && !note.body) {
-    return editNow(note.title ? patch : { ...patch, title: template.title });
+    return editNow({
+      title: note.title || title,
+      body,
+      tags: [...new Set([...note.tags, ...tags])],
+      status: note.status === "none" ? status : note.status,
+    });
   }
   const created = await api.createNote(view.notebookId);
-  await api.updateNote(created.id, { ...patch, title: template.title });
+  await api.updateNote(created.id, { title, body, tags, status });
   if (!view.notebookId) set({ view: {} });
   set({ query: "" });
   await Promise.all([refreshSide(), loadNotes()]);
   await openNote(created.id);
+}
+
+export async function editTemplate(template: Template) {
+  await flush();
+  let { id } = template;
+  if (!template.custom) {
+    id = (await api.createNote(undefined, true)).id;
+    const { title, body, tags, status } = template;
+    await api.updateNote(id, { title, body, tags, status });
+  }
+  set({ view: { template: true }, query: "" });
+  await Promise.all([refreshSide(), loadNotes()]);
+  await openNote(id);
 }
 
 export function moveToNotebook(notebookId: string) {

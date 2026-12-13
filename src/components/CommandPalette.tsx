@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { commands, runCommand } from "../commands";
 import { keyFor, ownedBy } from "../keymap";
-import { applyTemplate, moveNotebook, moveToNotebook, openFromPalette, setPalette, setView, useStore } from "../store";
+import { moveNotebook, moveToNotebook, openFromPalette, setPalette, setView, useStore } from "../store";
 import type { Notebook, NoteSummary, Status } from "../types";
 import { Icon, notebookIcon, type IconName } from "./icons";
 import { Dot } from "./StatusMenu";
@@ -16,7 +16,7 @@ interface Item {
   run: () => unknown;
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 function score(text: string, query: string) {
   const t = fold(text);
@@ -45,10 +45,10 @@ const titled = Object.entries(commands).flatMap(([id, c]) => (c.title ? [{ id, t
 
 export function CommandPalette() {
   const mode = useStore((s) => s.palette);
-  return mode ? <Palette key={mode} mode={mode} /> : null;
+  return mode && mode !== "template" ? <Palette key={mode} mode={mode} /> : null;
 }
 
-const labels = { all: "Command palette", move: "Move to notebook", template: "Choose template", "move-notebook": "Move notebook" };
+const labels = { all: "Command palette", move: "Move to notebook", "move-notebook": "Move notebook" };
 
 function targets(notebooks: Notebook[], id: string): (Notebook | null)[] {
   const self = notebooks.find((nb) => nb.id === id);
@@ -61,7 +61,6 @@ function targets(notebooks: Notebook[], id: string): (Notebook | null)[] {
 function Palette({ mode }: { mode: keyof typeof labels }) {
   const moveNb = mode === "move-notebook";
   const move = mode === "move" || moveNb;
-  const pick = mode === "template";
   const [input, setQuery] = useState("");
   const [all, setAll] = useState<NoteSummary[]>([]);
   const [active, setActive] = useState(0);
@@ -70,10 +69,10 @@ function Palette({ mode }: { mode: keyof typeof labels }) {
   const tags = useStore((s) => s.tags);
 
   useEffect(() => {
-    if (!move) api.listNotes(pick ? { template: true } : {}).then(setAll);
-  }, [move, pick]);
+    if (!move) api.listNotes({}).then(setAll);
+  }, [move]);
 
-  const prefix = move ? "@" : pick ? "" : /^[>@#]/.test(input) ? input[0] : "";
+  const prefix = move ? "@" : /^[>@#]/.test(input) ? input[0] : "";
   const query = move ? input : input.slice(prefix.length);
 
   const notes: Item[] = useMemo(
@@ -81,16 +80,16 @@ function Palette({ mode }: { mode: keyof typeof labels }) {
       prefix
         ? []
         : rank(all, (n) => n.title || "Untitled", query)
-            .slice(0, pick ? undefined : 6)
-            .map((n) => ({ key: n.id, label: n.title || "Untitled", status: n.status, run: () => (pick ? applyTemplate(n.id) : openFromPalette(n.id)) })),
-    [all, query, prefix, pick],
+            .slice(0, 6)
+            .map((n) => ({ key: n.id, label: n.title || "Untitled", status: n.status, run: () => openFromPalette(n.id) })),
+    [all, query, prefix],
   );
   const cmds: Item[] = useMemo(
     () =>
-      pick || (prefix && prefix !== ">")
+      prefix && prefix !== ">"
         ? []
         : rank(titled, (c) => c.title, query).map((c) => ({ key: c.id, label: c.title, keys: keyFor(c.id), run: () => runCommand(c.id) })),
-    [query, prefix, pick],
+    [query, prefix],
   );
   const books: Item[] = useMemo(
     () =>
@@ -152,8 +151,8 @@ function Palette({ mode }: { mode: keyof typeof labels }) {
           <Icon name="search" />
           <input
             autoFocus
-            aria-label={moveNb ? "Move notebook" : move ? "Move to notebook" : pick ? "Choose template" : "Type a command or note title"}
-            placeholder={moveNb ? "Move notebook into…" : move ? "Move to notebook…" : pick ? "Choose template…" : "Type a command or note title"}
+            aria-label={moveNb ? "Move notebook" : move ? "Move to notebook" : "Type a command or note title"}
+            placeholder={moveNb ? "Move notebook into…" : move ? "Move to notebook…" : "Type a command or note title"}
             spellCheck={false}
             value={input}
             onChange={(e) => {
@@ -173,7 +172,7 @@ function Palette({ mode }: { mode: keyof typeof labels }) {
           />
         </div>
         <div className="pal-list" role="listbox" aria-label="Results">
-          {notes.length > 0 && <h6>{pick ? "Templates" : "Notes"}</h6>}
+          {notes.length > 0 && <h6>Notes</h6>}
           {notes.map(row)}
           {books.length > 0 && <h6>Notebooks</h6>}
           {books.map((b, i) => row(b, notes.length + i))}
@@ -181,11 +180,11 @@ function Palette({ mode }: { mode: keyof typeof labels }) {
           {tagItems.map((t, i) => row(t, notes.length + books.length + i))}
           {cmds.length > 0 && <h6>Commands</h6>}
           {cmds.map((c, i) => row(c, notes.length + books.length + tagItems.length + i))}
-          {items.length === 0 && <p className="empty">{pick && !all.length ? "No templates yet. Create one in Templates." : "No matches"}</p>}
+          {items.length === 0 && <p className="empty">No matches</p>}
         </div>
         <div className="pal-foot">
           <span>↑↓ move</span>
-          <span>↵ {moveNb ? "move notebook" : move ? "move note" : pick ? "apply" : "open"}</span>
+          <span>↵ {moveNb ? "move notebook" : move ? "move note" : "open"}</span>
           <span>esc close</span>
           {mode === "all" && <span className="sp">&gt; commands · @ notebooks · # tags</span>}
         </div>

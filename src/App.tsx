@@ -2,6 +2,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { Editor } from "./components/Editor";
 import { NoteList } from "./components/NoteList";
 import { Sidebar } from "./components/Sidebar";
+import { TemplatePicker } from "./components/TemplatePicker";
 import { useStore } from "./store";
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
       <NoteList />
       <Editor />
       <CommandPalette />
+      <TemplatePicker />
     </div>
   );
 }

@@ -202,6 +202,7 @@ export const bindings: Binding[] = [
   row("palette-prev", "palette", ["Up", "Ctrl+P"]),
   row("palette-run", "palette", "Enter"),
   row("palette-close", "palette", "Escape"),
+  row("template-edit", "palette", "Mod+Enter"),
 ];
 
 export const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
