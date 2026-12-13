@@ -11,6 +11,7 @@ Built with Tauri 2, React 19, TypeScript and CodeMirror 6. The data layer is a p
 - Notes with a title, Markdown body, tags, pin and status (`active`, `on hold`, `completed`, `dropped`).
 - Full-text search as you type. Prefix match, diacritics ignored.
 - Edit, split and preview modes. Preview renders GFM tables, task lists, code highlight and KaTeX math.
+- 35 built-in note templates with a live preview (⌘T). Save any of them as your own and change it. `{{ 'now' | date: '%Y-%m-%d' }}` in a template becomes today's date.
 - Command palette for notes and commands (⌘K).
 - A keyboard shortcut for every action.
 - Light and dark theme. Follows the system until you pick one.
@@ -27,6 +28,7 @@ Ctrl on Windows and Linux.
 | --- | --- |
 | ⌘ K | Command palette |
 | ⌘ N | New note |
+| ⌘ T | Choose a template |
 | ⇧ ⌘ N | New notebook |
 | ⇧ ⌘ F | Search |
 | ⌘ E | Toggle preview |
