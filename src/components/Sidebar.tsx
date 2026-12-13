@@ -15,7 +15,8 @@ import {
   type Draft,
   type View,
 } from "../store";
-import { dragToReorder } from "../drag";
+import { startDrag } from "../drag";
+import { notebookUri } from "../notelink";
 import type { Notebook } from "../types";
 import { Icon, notebookIcon, type IconName } from "./icons";
 import { IconGrid, NotebookPopup } from "./NotebookMenu";
@@ -241,7 +242,8 @@ function NotebookRow({
         data-notebook={nb.id}
         tabIndex={on ? 0 : -1}
         onClick={() => setView({ notebookId: nb.id })}
-        onPointerDown={(e) => dragToReorder(e, "data-notebook", true, (over, place) => dropNotebook(nb.id, over, place))}
+        draggable
+        onDragStart={(e) => startDrag(e, "data-notebook", notebookUri(nb.id), true, (over, place) => dropNotebook(nb.id, over, place))}
         onDoubleClick={() => setDraft({ id: nb.id })}
         onContextMenu={(e) => {
           e.preventDefault();

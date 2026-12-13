@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileIdFromUri, fileUri, noteIdFromUri, noteLink, noteUri } from "./notelink";
+import { fileIdFromUri, fileUri, noteIdFromUri, noteLink, noteUri, notebookIdFromUri, notebookUri } from "./notelink";
 
 describe("note links", () => {
   it("builds a URI", () => {
@@ -17,6 +17,16 @@ describe("note links", () => {
     expect(noteLink("abc", "Plan")).toBe("[Plan](venus://note/abc)");
     expect(noteLink("abc", "  ")).toBe("[Untitled](venus://note/abc)");
     expect(noteLink("abc", "a [b] \\ c")).toBe("[a \\[b\\] \\\\ c](venus://note/abc)");
+  });
+});
+
+describe("notebook links", () => {
+  it("builds a URI and reads the id back", () => {
+    expect(notebookUri("abc")).toBe("venus://notebook/abc");
+    expect(notebookIdFromUri("venus://notebook/3f2a-9c")).toBe("3f2a-9c");
+    expect(notebookIdFromUri("venus://notebook/")).toBeNull();
+    expect(notebookIdFromUri("venus://note/abc")).toBeNull();
+    expect(noteIdFromUri("venus://notebook/abc")).toBeNull();
   });
 });
 

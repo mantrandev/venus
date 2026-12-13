@@ -14,6 +14,7 @@ Built with Tauri 2, React 19, TypeScript and CodeMirror 6. The data layer is a p
 - Command palette for notes and commands (⌘K).
 - A keyboard shortcut for every action.
 - Light and dark theme. Follows the system until you pick one.
+- Drag a note or notebook into another app to drop its URI (`venus://note/<id>`, `venus://notebook/<id>`). The links open inside Venus only.
 - Trash with restore and delete forever.
 
 Edits save on their own, 0.4 seconds after you stop typing, and when you switch notes or close the window.

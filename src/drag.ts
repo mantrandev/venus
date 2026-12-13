@@ -1,10 +1,10 @@
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { DragEvent as ReactDragEvent } from "react";
 
 export type Place = "before" | "after" | "into";
 
 const all = (attr: string) => [...document.querySelectorAll<HTMLElement>(`[${attr}]`)];
 
-function settle(attr: string, first: Map<string, DOMRect>) {
+function settle(attr: string, first: Map<string, { left: number; top: number }>) {
   requestAnimationFrame(() => {
     for (const el of all(attr)) {
       const from = first.get(el.getAttribute(attr)!);
@@ -19,27 +19,37 @@ function settle(attr: string, first: Map<string, DOMRect>) {
   });
 }
 
-export function dragToReorder(
-  e: ReactPointerEvent<HTMLElement>,
+export function startDrag(
+  e: ReactDragEvent<HTMLElement>,
   attr: string,
+  text: string,
   into: boolean,
-  onDrop: (overId: string, place: Place) => void,
+  onDrop?: (overId: string, place: Place) => void,
 ) {
-  if (e.button !== 0) return;
   const source = e.currentTarget;
   const scroller = source.closest<HTMLElement>(".items, .nav");
-  const x0 = e.clientX;
-  const y0 = e.clientY;
+  const box = source.getBoundingClientRect();
+  const grabX = e.clientX - box.left;
+  const grabY = e.clientY - box.top;
   let over: HTMLElement | null = null;
   let place: Place = "before";
-  let ghost: HTMLElement | null = null;
-  let line: HTMLElement | null = null;
+  let leaveTimer: number | undefined;
+
+  e.dataTransfer.setData("text/plain", text);
+  e.dataTransfer.effectAllowed = "copyMove";
+
+  const line = document.createElement("div");
+  line.className = "drop-line";
+  document.body.append(line);
+  const dimTimer = window.setTimeout(() => {
+    source.classList.add("dragging");
+    document.body.classList.add("reordering");
+  });
 
   const mark = (el: HTMLElement | null, next: Place) => {
     over?.classList.remove("drop-into");
     over = el;
     place = next;
-    if (!line) return;
     if (!el || next === "into") {
       el?.classList.add("drop-into");
       line.style.opacity = "0";
@@ -53,86 +63,57 @@ export function dragToReorder(
     line.style.top = `${(next === "before" ? r.top : r.bottom) - 1}px`;
   };
 
-  const start = () => {
-    const r = source.getBoundingClientRect();
-    ghost = source.cloneNode(true) as HTMLElement;
-    ghost.removeAttribute("id");
-    ghost.removeAttribute(attr);
-    ghost.removeAttribute("data-view");
-    ghost.classList.add("drag-ghost");
-    ghost.style.left = `${r.left}px`;
-    ghost.style.top = `${r.top}px`;
-    ghost.style.width = `${r.width}px`;
-    ghost.style.height = `${r.height}px`;
-    line = document.createElement("div");
-    line.className = "drop-line";
-    document.body.append(ghost, line);
-    source.classList.add("dragging");
-    document.body.classList.add("reordering");
-  };
-
-  const move = (ev: PointerEvent) => {
-    if (!ghost) {
-      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
-      start();
+  const move = (ev: DragEvent) => {
+    window.clearTimeout(leaveTimer);
+    const target = ev.target as Element;
+    if (scroller?.contains(target)) {
+      const view = scroller.getBoundingClientRect();
+      if (ev.clientY < view.top + 32) scroller.scrollBy(0, -14);
+      if (ev.clientY > view.bottom - 32) scroller.scrollBy(0, 14);
     }
-    ghost!.style.translate = `${ev.clientX - x0}px ${ev.clientY - y0}px`;
-    if (scroller) {
-      const box = scroller.getBoundingClientRect();
-      if (ev.clientY < box.top + 32) scroller.scrollBy(0, -14);
-      if (ev.clientY > box.bottom - 32) scroller.scrollBy(0, 14);
-    }
-    const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>(`[${attr}]`) ?? null;
+    const el = target.closest<HTMLElement>(`[${attr}]`);
     if (!el || el === source) return mark(null, "before");
+    ev.preventDefault();
+    ev.dataTransfer!.dropEffect = "move";
     const r = el.getBoundingClientRect();
     const at = (ev.clientY - r.top) / r.height;
     mark(el, into ? (at < 0.25 ? "before" : at > 0.75 ? "after" : "into") : at < 0.5 ? "before" : "after");
   };
 
-  const swallow = (ev: MouseEvent) => {
-    ev.stopPropagation();
+  const leave = () => {
+    window.clearTimeout(leaveTimer);
+    leaveTimer = window.setTimeout(() => mark(null, "before"), 100);
+  };
+
+  const drop = (ev: DragEvent) => {
+    if (!over) return;
     ev.preventDefault();
-  };
-
-  const finish = (drop: boolean) => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", cancel);
-    window.removeEventListener("keydown", key, true);
-    if (!ghost) return;
-    const held = ghost;
-    const target = over;
+    const overId = over.getAttribute(attr)!;
     const where = place;
+    const first = new Map<string, { left: number; top: number }>(all(attr).map((el) => [el.getAttribute(attr)!, el.getBoundingClientRect()]));
+    first.set(source.getAttribute(attr)!, { left: ev.clientX - grabX, top: ev.clientY - grabY });
+    finish();
+    onDrop?.(overId, where);
+    settle(attr, first);
+  };
+
+  const finish = () => {
+    window.clearTimeout(dimTimer);
+    window.clearTimeout(leaveTimer);
+    window.removeEventListener("dragover", move);
+    window.removeEventListener("dragleave", leave);
+    window.removeEventListener("drop", drop);
+    source.removeEventListener("dragend", finish);
     mark(null, "before");
-    line?.remove();
+    line.remove();
+    source.classList.remove("dragging");
     document.body.classList.remove("reordering");
-    window.addEventListener("click", swallow, true);
-    window.setTimeout(() => window.removeEventListener("click", swallow, true));
-    if (drop && target) {
-      const first = new Map(all(attr).map((el) => [el.getAttribute(attr)!, el.getBoundingClientRect()]));
-      first.set(source.getAttribute(attr)!, held.getBoundingClientRect());
-      held.remove();
-      source.classList.remove("dragging");
-      onDrop(target.getAttribute(attr)!, where);
-      settle(attr, first);
-      return;
-    }
-    held.animate([{ translate: "0px 0px" }], { duration: 200, easing: "cubic-bezier(.2, .8, .2, 1)" }).finished.finally(() => {
-      held.remove();
-      source.classList.remove("dragging");
-    });
   };
 
-  const up = () => finish(true);
-  const cancel = () => finish(false);
-  const key = (ev: KeyboardEvent) => {
-    if (ev.key !== "Escape") return;
-    ev.stopPropagation();
-    finish(false);
-  };
-
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", cancel);
-  window.addEventListener("keydown", key, true);
+  if (onDrop) {
+    window.addEventListener("dragover", move);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("drop", drop);
+  }
+  source.addEventListener("dragend", finish);
 }

@@ -8,8 +8,8 @@ import "katex/dist/katex.min.css";
 import { urlTransform } from "../export";
 import { api } from "../api";
 import { imageAlt } from "../image";
-import { fileIdFromUri, noteIdFromUri } from "../notelink";
-import { edit, openNoteLink, useStore } from "../store";
+import { fileIdFromUri, noteIdFromUri, notebookIdFromUri } from "../notelink";
+import { edit, openNoteLink, openNotebookLink, useStore } from "../store";
 import { Icon } from "./icons";
 import { Mermaid } from "./Mermaid";
 
@@ -71,14 +71,16 @@ export const Preview = memo(function Preview({ body, readOnly }: { body: string;
       pre: ({ node, children }) => <CodeBlock node={node as HastNode | undefined}>{children}</CodeBlock>,
       a: ({ node: _n, href, ...props }) => {
         const id = href ? noteIdFromUri(href) : null;
-        if (!id) return <a {...props} href={href} target="_blank" rel="noreferrer" />;
+        const notebookId = href ? notebookIdFromUri(href) : null;
+        if (!id && !notebookId) return <a {...props} href={href} target="_blank" rel="noreferrer" />;
         return (
           <a
             {...props}
             href={href}
             onClick={(e) => {
               e.preventDefault();
-              void openNoteLink(id);
+              if (id) void openNoteLink(id);
+              else if (notebookId) void openNotebookLink(notebookId);
             }}
           />
         );

@@ -213,6 +213,13 @@ export async function openNoteLink(id: string) {
   return true;
 }
 
+export async function openNotebookLink(id: string) {
+  if (!get().notebooks.some((n) => n.id === id)) return false;
+  set({ query: "" });
+  await setView({ notebookId: id });
+  return true;
+}
+
 export async function setView(view: View) {
   set({ view });
   await loadNotes();

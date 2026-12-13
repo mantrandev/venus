@@ -2,7 +2,8 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useShallow } from "zustand/react/shallow";
 import { keyFor } from "../keymap";
-import { dragToReorder } from "../drag";
+import { startDrag } from "../drag";
+import { noteUri } from "../notelink";
 import { deleteForever, dropNote, emptyTrash, newNote, openNote, restoreNote, selectRange, setQuery, toggleSelected, toggleSidebar, useStore } from "../store";
 import type { NoteSummary } from "../types";
 import { Icon } from "./icons";
@@ -29,13 +30,13 @@ const NoteItem = memo(function NoteItem({
   note,
   on,
   picked,
-  drag,
+  reorder,
   onMenu,
 }: {
   note: NoteSummary;
   on: boolean;
   picked: boolean;
-  drag: boolean;
+  reorder: boolean;
   onMenu: (menu: RowMenu) => void;
 }) {
   const trashed = note.deletedAt !== null;
@@ -52,7 +53,12 @@ const NoteItem = memo(function NoteItem({
         else if (e.metaKey || e.ctrlKey) toggleSelected(note.id);
         else openNote(note.id);
       }}
-      onPointerDown={drag ? (e) => !e.shiftKey && !e.metaKey && !e.ctrlKey && dragToReorder(e, "data-note", false, (over, place) => dropNote(note.id, over, place === "after")) : undefined}
+      draggable={!trashed}
+      onDragStart={(e) => {
+        const { selected } = useStore.getState();
+        const uris = (selected.includes(note.id) ? selected : [note.id]).map(noteUri).join("\n");
+        startDrag(e, "data-note", uris, false, reorder ? (over, place) => dropNote(note.id, over, place === "after") : undefined);
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         const at = { x: e.clientX, y: e.clientY };
@@ -230,7 +236,7 @@ export function NoteList() {
                 className="vrow"
                 style={{ transform: `translateY(${v.start}px)` }}
               >
-                <NoteItem note={notes[v.index]} on={notes[v.index].id === openId} picked={selected.includes(notes[v.index].id)} drag={!trashed && !query.trim()} onMenu={setMenu} />
+                <NoteItem note={notes[v.index]} on={notes[v.index].id === openId} picked={selected.includes(notes[v.index].id)} reorder={!query.trim()} onMenu={setMenu} />
               </div>
             ))}
           </div>

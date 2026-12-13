@@ -41,6 +41,7 @@ describe("renderBody", () => {
 
   it("keeps note links and drops script links", () => {
     expect(renderBody("[n](venus://note/abc-123)")).toContain('href="venus://note/abc-123"');
+    expect(renderBody("[n](venus://notebook/abc-123)")).toContain('href="venus://notebook/abc-123"');
     expect(renderBody("[b](javascript:alert(1))")).toContain('href=""');
   });
 
