@@ -6,6 +6,12 @@ Local-first Markdown notes for desktop. Your notes live in one SQLite file on yo
 
 **[Read the user guide](docs/GUIDE.md)** for every feature and shortcut.
 
+## Why I built it
+
+I made Venus to avoid brain rot. It is easy to finish a task today without understanding it. So I keep one rule: every task goes through a note, and I have to understand it before I call it done.
+
+Venus is where I write those notes. It opens fast, stays out of the way and keeps everything on my machine.
+
 ## What it does
 
 - **Organize.** Nested notebooks with icons, tags, pins, and a status: active, on hold, completed or dropped.
