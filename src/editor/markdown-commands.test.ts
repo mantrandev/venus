@@ -1,5 +1,5 @@
 import { history } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState, type StateCommand } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 import { editorCommands as c, pasteLink } from "./markdown-commands";
@@ -9,7 +9,7 @@ function make(input: string, readOnly = false) {
   const doc = input.replace(/[«»|]/g, "");
   const selection =
     a >= 0 ? EditorSelection.single(a, input.indexOf("»") - 1) : EditorSelection.single(Math.max(input.indexOf("|"), 0));
-  return EditorState.create({ doc, selection, extensions: [markdown(), history(), EditorState.readOnly.of(readOnly)] });
+  return EditorState.create({ doc, selection, extensions: [markdown({ base: markdownLanguage }), history(), EditorState.readOnly.of(readOnly)] });
 }
 
 function show(state: EditorState) {
@@ -54,6 +54,35 @@ describe("inline formatting", () => {
     expect(run("«x»", c["inline-code"])).toBe("`«x»`");
     expect(run("«x»", c["inline-code"], c["inline-code"])).toBe("«x»");
     expect(run("«`x`»", c["inline-code"])).toBe("«x»");
+  });
+
+  it("puts the cursor between the marks when nothing is selected", () => {
+    expect(run("a |", c.bold)).toBe("a **|**");
+    expect(run("a |", c.italic)).toBe("a *|*");
+    expect(run("a |", c.strikethrough)).toBe("a ~~|~~");
+    for (const cmd of [c.bold, c.italic, c.strikethrough]) {
+      expect(run("a |", cmd, cmd)).toBe("a |");
+      expect(run("|", cmd, cmd)).toBe("|");
+    }
+  });
+
+  it("removes the format the cursor is in and selects the text", () => {
+    for (const input of ["a **hel|lo** b", "a **hello|** b", "a **|hello** b", "a **hello**| b"]) expect(run(input, c.bold)).toBe("a «hello» b");
+    expect(run("a *hel|lo* b", c.italic)).toBe("a «hello» b");
+    expect(run("a ~~hel|lo~~ b", c.strikethrough)).toBe("a «hello» b");
+    expect(run("a **hel|lo** b", c.bold, c.bold)).toBe("a **«hello»** b");
+  });
+
+  it("removes the format around or inside a selection", () => {
+    expect(run("a **b «c» d** e", c.bold)).toBe("a «b c d» e");
+    expect(run("a «b **c** d» e", c.bold)).toBe("a b «c» d e");
+    expect(run("`a «b»`", c["inline-code"])).toBe("«a b»");
+    expect(run("**a**«b»", c.bold)).toBe("**a****«b»**");
+  });
+
+  it("nests one format in another", () => {
+    expect(run("**a «b» c**", c.italic)).toBe("**a *«b»* c**");
+    expect(run("**a *b|* c**", c.bold)).toBe("«a *b* c»");
   });
 
   it("does nothing on a read-only note", () => {

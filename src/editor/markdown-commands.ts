@@ -15,7 +15,8 @@ import {
   undoSelection,
 } from "@codemirror/commands";
 import { insertNewlineContinueMarkup } from "@codemirror/lang-markdown";
-import { EditorSelection, type ChangeSpec, type EditorState, type Line, type StateCommand, type TransactionSpec } from "@codemirror/state";
+import { syntaxTree } from "@codemirror/language";
+import { EditorSelection, type ChangeSpec, type EditorState, type Line, type SelectionRange, type StateCommand, type TransactionSpec } from "@codemirror/state";
 
 const edit =
   (make: (state: EditorState) => TransactionSpec | null): StateCommand =>
@@ -35,7 +36,20 @@ function run(state: EditorState, from: number, step: 1 | -1, ch: string) {
 
 const wrapped = (n: number, marker: string) => (marker === "*" ? n % 2 === 1 : n >= marker.length);
 
-function toggleInline(marker: string) {
+function formatted(state: EditorState, r: SelectionRange, name: string) {
+  let found: { from: number; to: number } | null = null;
+  syntaxTree(state).iterate({
+    from: r.from,
+    to: r.to,
+    enter: ({ name: type, from, to }) => {
+      if (!found && type === name && (r.empty || (from < r.to && to > r.from))) found = { from, to };
+      return !found;
+    },
+  });
+  return found as { from: number; to: number } | null;
+}
+
+function toggleInline(marker: string, name: string) {
   const ch = marker[0];
   const len = marker.length;
   return edit((state) =>
@@ -54,6 +68,13 @@ function toggleInline(marker: string) {
           range: EditorSelection.range(r.from - len, r.to - len),
         };
       }
+      const node = formatted(state, r, name);
+      if (node) {
+        return {
+          changes: [{ from: node.from, to: node.from + len }, { from: node.to - len, to: node.to }],
+          range: EditorSelection.range(node.from, node.to - 2 * len),
+        };
+      }
       return {
         changes: [{ from: r.from, insert: marker }, { from: r.to, insert: marker }],
         range: EditorSelection.range(r.from + len, r.to + len),
@@ -62,10 +83,10 @@ function toggleInline(marker: string) {
   );
 }
 
-export const bold = toggleInline("**");
-export const italic = toggleInline("*");
-export const strikethrough = toggleInline("~~");
-const code = toggleInline("`");
+export const bold = toggleInline("**", "StrongEmphasis");
+export const italic = toggleInline("*", "Emphasis");
+export const strikethrough = toggleInline("~~", "Strikethrough");
+const code = toggleInline("`", "InlineCode");
 export const inlineCode: StateCommand = (target) => target.state.selection.ranges.some((r) => !r.empty) && code(target);
 
 function selectedLines(state: EditorState) {
