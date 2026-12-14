@@ -1,5 +1,6 @@
 use std::sync::Mutex;
 
+use base64::{Engine, engine::general_purpose::STANDARD};
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use venus_core::{Counts, Db, Note, NoteFilter, NotePatch, NoteSummary, Notebook, TagCount};
@@ -120,6 +121,31 @@ async fn save_file(db: DbState<'_>, request: tauri::ipc::Request<'_>) -> Result<
 }
 
 #[tauri::command]
+async fn file_data_url(db: DbState<'_>, id: String) -> Result<String, String> {
+    let (mime, data) = with(db, |d| d.get_file(&id))?;
+    Ok(format!("data:{mime};base64,{}", STANDARD.encode(data)))
+}
+
+#[tauri::command]
+async fn save_markdown_file(window: tauri::WebviewWindow, db: DbState<'_>, name: String, contents: String) -> Result<bool, String> {
+    let picked = window.dialog().file().set_parent(&window).set_file_name(name).blocking_save_file();
+    let Some(file) = picked else {
+        return Ok(false);
+    };
+    let path = file.into_path().map_err(|e| e.to_string())?;
+    let (text, images) = with(db, |d| d.detach_files(&contents, "images"))?;
+    if !images.is_empty() {
+        let folder = path.with_file_name("images");
+        std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+        for (name, data) in images {
+            std::fs::write(folder.join(name), data).map_err(|e| e.to_string())?;
+        }
+    }
+    std::fs::write(path, text).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+#[tauri::command]
 async fn save_text_file(window: tauri::WebviewWindow, name: String, contents: String) -> Result<bool, String> {
     let picked = window.dialog().file().set_parent(&window).set_file_name(name).blocking_save_file();
     let Some(file) = picked else {
@@ -179,6 +205,8 @@ pub fn run() {
             get_setting,
             set_setting,
             save_text_file,
+            save_markdown_file,
+            file_data_url,
             save_file
         ])
         .run(tauri::generate_context!())

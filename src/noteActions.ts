@@ -1,5 +1,5 @@
 import { api } from "./api";
-import { article, fileName, noteMarkdown, page } from "./export";
+import { article, embedImages, fileName, noteMarkdown, page } from "./export";
 import { noteLink, noteUri } from "./notelink";
 import { useStore } from "./store";
 import exportCss from "./styles/export.css?inline";
@@ -22,16 +22,16 @@ export const copyNoteUri = () => copyText((n) => noteUri(n.id));
 export const copyNoteId = () => copyText((n) => n.id);
 export const copyMarkdown = () => copyText((n) => noteMarkdown(n.title, n.body));
 
-function copyRich(html: string) {
-  const blob = (type: string) => new Blob([html], { type });
+function copyRich(html: Promise<string>) {
+  const blob = async (type: string) => new Blob([await html], { type });
   return navigator.clipboard.write([new ClipboardItem({ "text/html": blob("text/html"), "text/plain": blob("text/plain") })]);
 }
 
 export function copyHtml(simple: boolean) {
   const note = current();
   if (!note) return false;
-  const content = article(note.title, note.body);
-  return copyRich(simple ? content : page(note.title, content, pageCss));
+  const content = embedImages(article(note.title, note.body), api.fileDataUrl);
+  return copyRich(simple ? content : content.then((html) => page(note.title, html, pageCss)));
 }
 
 const localImages = (html: string) => html.replace(/src="venus:\/\/file\/([A-Za-z0-9-]+)"/g, (_, id: string) => `src="${api.fileUrl(id)}"`);
@@ -61,13 +61,13 @@ async function withDiagrams(html: string) {
 export function exportMarkdown() {
   const note = current();
   if (!note) return false;
-  return api.saveTextFile(fileName(note.title, "md"), noteMarkdown(note.title, note.body));
+  return api.saveMarkdownFile(fileName(note.title, "md"), noteMarkdown(note.title, note.body));
 }
 
 export async function exportHtml() {
   const note = current();
   if (!note) return false;
-  const content = await withDiagrams(article(note.title, note.body));
+  const content = await embedImages(await withDiagrams(article(note.title, note.body)), api.fileDataUrl);
   return api.saveTextFile(fileName(note.title, "html"), page(note.title, content, pageCss));
 }
 

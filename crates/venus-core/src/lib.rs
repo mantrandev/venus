@@ -849,6 +849,22 @@ impl Db {
             .ok_or(Error::NotFound("file"))
     }
 
+    pub fn detach_files(&self, body: &str, folder: &str) -> Result<(String, Vec<(String, Vec<u8>)>)> {
+        let ids: HashSet<&str> = file_ids(body).collect();
+        let mut text = body.to_string();
+        let mut files = Vec::new();
+        for id in ids {
+            let (mime, data) = match self.get_file(id) {
+                Err(Error::NotFound(_)) => continue,
+                found => found?,
+            };
+            let name = format!("{id}.{}", mime.trim_start_matches("image/"));
+            text = text.replace(&format!("{FILE_URI}{id}"), &format!("{folder}/{name}"));
+            files.push((name, data));
+        }
+        Ok((text, files))
+    }
+
     pub fn get_setting(&self, key: &str) -> Result<Option<String>> {
         Ok(self
             .conn

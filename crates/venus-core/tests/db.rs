@@ -654,6 +654,24 @@ fn files_keep_image_bytes_and_type() {
     assert!(matches!(db.get_file("missing"), Err(Error::NotFound(_))));
 }
 
+#[test]
+fn detaching_files_points_the_text_at_a_folder() {
+    let mut db = db();
+    let png = db.add_file(PNG).unwrap();
+    let gif = db.add_file(b"GIF89a image").unwrap();
+    let body = format!("![a w:30%](venus://file/{png}) ![b](venus://file/{gif}) ![c](venus://file/{png}) ![d](venus://file/gone) [n](venus://note/{png})");
+    let (text, mut files) = db.detach_files(&body, "images").unwrap();
+    assert_eq!(
+        text,
+        format!("![a w:30%](images/{png}.png) ![b](images/{gif}.gif) ![c](images/{png}.png) ![d](venus://file/gone) [n](venus://note/{png})")
+    );
+    let mut expected = vec![(format!("{png}.png"), PNG.to_vec()), (format!("{gif}.gif"), b"GIF89a image".to_vec())];
+    files.sort();
+    expected.sort();
+    assert_eq!(files, expected);
+    assert_eq!(db.detach_files("plain", "images").unwrap(), ("plain".to_string(), vec![]));
+}
+
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\nimage";
 
 fn image(db: &mut Db, notebook: Option<&str>, files: &[&str]) -> String {

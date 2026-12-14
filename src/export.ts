@@ -6,7 +6,7 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { imageAlt } from "./image";
-import { fileIdFromUri, noteIdFromUri, notebookIdFromUri } from "./notelink";
+import { fileIdFromUri, fileUri, noteIdFromUri, notebookIdFromUri } from "./notelink";
 
 export const urlTransform = (url: string) => (noteIdFromUri(url) || notebookIdFromUri(url) || fileIdFromUri(url) ? url : defaultUrlTransform(url));
 
@@ -25,6 +25,14 @@ export function renderBody(markdown: string) {
       markdown,
     ),
   ).replace(/^(?:<link rel="preload"[^>]*>)+/, "");
+}
+
+const imageSrc = /src="venus:\/\/file\/([A-Za-z0-9-]+)"/g;
+
+export async function embedImages(html: string, dataUrl: (id: string) => Promise<string>) {
+  const ids = new Set([...html.matchAll(imageSrc)].map((m) => m[1]));
+  const urls = new Map(await Promise.all([...ids].map(async (id) => [id, await dataUrl(id).catch(() => fileUri(id))] as const)));
+  return html.replace(imageSrc, (_, id: string) => `src="${urls.get(id)}"`);
 }
 
 const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };

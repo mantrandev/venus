@@ -283,14 +283,14 @@ Open the note menu with `⌘J`:
 
 | Action | Result |
 | --- | --- |
-| Export as HTML… | One styled web page |
+| Export as HTML… | One styled web page, with your images inside the file |
 | Copy as HTML | The same page on the clipboard |
 | Copy as Simple HTML | Without styling, for mail or a CMS |
-| Export as Markdown… | A `.md` file with the title as first heading |
-| Copy as Markdown | The same on the clipboard |
+| Export as Markdown… | A `.md` file with the title as first heading. Your images go into an `images` folder next to it |
+| Copy as Markdown | The same text on the clipboard, without images |
 | Print… | `⌥⌘P`. Choose PDF in the print dialog to make a PDF |
 
-Images you pasted into Venus are not included in exported or copied HTML and Markdown. They do appear in print and PDF. Images from the web keep working everywhere.
+When you send a Markdown file to someone, send the `images` folder with it. Images from the web stay links to the web.
 
 ## Trash
 

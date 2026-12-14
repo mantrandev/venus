@@ -34,6 +34,16 @@ export const api = {
   getSetting: (key: string) => call<string | null>("get_setting", { key }),
   setSetting: (key: string, value: string) => call<void>("set_setting", { key, value }),
   saveTextFile: (name: string, contents: string) => call<boolean>("save_text_file", { name, contents }),
+  saveMarkdownFile: (name: string, contents: string) => call<boolean>("save_markdown_file", { name, contents }),
+  fileDataUrl: async (id: string) => {
+    if (inTauri) return invoke<string>("file_data_url", { id });
+    const blob = await (await fetch(files.get(id)!)).blob();
+    return new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsDataURL(blob);
+    });
+  },
   saveFile: async (file: Blob) => {
     if (inTauri) return invoke<string>("save_file", new Uint8Array(await file.arrayBuffer()));
     const id = crypto.randomUUID();
@@ -245,6 +255,7 @@ const memory: Record<string, (a: any) => unknown> = {
   set_setting: ({ key, value }) => {
     settings.set(key, value);
   },
+  save_markdown_file: (args) => memory.save_text_file(args),
   save_text_file: ({ name, contents }) => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([contents]));

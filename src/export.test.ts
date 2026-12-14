@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { article, fileName, noteMarkdown, page, renderBody } from "./export";
+import { article, embedImages, fileName, noteMarkdown, page, renderBody } from "./export";
 
 describe("noteMarkdown", () => {
   it("puts the title first", () => {
     expect(noteMarkdown("T", "b")).toBe("# T\n\nb");
     expect(noteMarkdown(" ", "b")).toBe("b");
+  });
+});
+
+describe("embedImages", () => {
+  const dataUrl = async (id: string) => {
+    if (id === "gone") throw new Error("not found");
+    return `data:image/png;base64,${id}`;
+  };
+
+  it("puts stored images into the page and leaves the rest", async () => {
+    const html = renderBody("![a w:30%](venus://file/a-1) ![a](venus://file/a-1) ![b](https://x.dev/b.png) ![c](venus://file/gone)\n\n`src=\"venus://file/a-1\"`");
+    const out = await embedImages(html, dataUrl);
+    expect(out.match(/<img src="data:image\/png;base64,a-1"/g)).toHaveLength(2);
+    expect(out).toContain('style="width:30%"');
+    expect(out).toContain('src="https://x.dev/b.png"');
+    expect(out).toContain('<img src="venus://file/gone"');
+    expect(out).toContain("<code>src=&quot;venus://file/a-1&quot;</code>");
   });
 });
 
