@@ -99,3 +99,7 @@ docs/                user guide, design system, plans
 The core has no Tauri dependency, so another UI can reuse it.
 
 To add a built-in template, put a Markdown file in `src/templates/<Category>/`. The file name is the template's name. `src/templates.test.ts` checks it.
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 mantrandev.
