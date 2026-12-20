@@ -10,6 +10,7 @@ import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { runEditorKey } from "../commands";
 import { codeBlocks } from "../editor/codeblock";
+import { typingEmphasis } from "../editor/emphasis";
 import { imageTooltip, imageWidgets, insertImages } from "../editor/image";
 import { linkTooltip } from "../editor/link";
 import { slashMenu } from "../editor/slash";
@@ -267,6 +268,7 @@ export function MarkdownEditor({ noteId, value, readOnly }: { noteId: string; va
           markdown({ base: markdownLanguage, codeLanguages: languages, pasteURLAsLink: false }),
           EditorState.tabSize.of(2),
           syntaxHighlighting(highlight),
+          typingEmphasis(highlight),
           codeBlocks,
           linkTooltip,
           imageWidgets,
