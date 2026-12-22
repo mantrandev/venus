@@ -224,6 +224,11 @@ export async function openNotebookLink(id: string) {
 export async function setView(view: View) {
   set({ view });
   await loadNotes();
+  const { note, notes } = get();
+  if (get().view !== view || !note || notes.some((n) => n.id === note.id)) return;
+  await flush();
+  anchor = null;
+  set({ note: null, cursor: { line: 1, col: 1 } });
 }
 
 export function setQuery(query: string) {
