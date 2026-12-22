@@ -55,6 +55,7 @@ input:focus-visible { outline: none; }
 .nb-actions { position: absolute; right: 4px; top: 3px; display: none; gap: 1px; }
 .nb:hover .nb-actions, .nb:focus-within .nb-actions { display: flex; }
 .nb:hover .row .n, .nb:focus-within .row .n { visibility: hidden; }
+.nb:hover .row, .nb:focus-within .row { padding-right: calc(var(--control-xs) * 3 + 6px); }
 .mini { width: var(--control-xs); height: var(--control-xs); border-radius: var(--radius-s); display: grid; place-items: center; color: var(--text-3); }
 .mini:hover { background: var(--bg-selected); color: var(--text); }
 .mini .ico { width: var(--icon-s); height: var(--icon-s); }
@@ -108,6 +109,7 @@ input:focus-visible { outline: none; }
 .dragging { opacity: .4; }
 .reordering .nb-actions { display: none; }
 .reordering .nb .row .n { visibility: visible; }
+.reordering .nb .row { padding-right: var(--space-4); }
 .item.on::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--accent); }
 .item h4 { font-size: var(--text-m); font-weight: 600; line-height: 18px; display: flex; align-items: center; gap: var(--space-3); }
 .item h4 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
